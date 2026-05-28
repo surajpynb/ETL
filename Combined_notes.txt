@@ -1,0 +1,103 @@
+Combined notes
+
+Databricks and SQL notes
+
+
+Databricks- (In-memory computation, Lazy Evaluation, Fault Tolerance, partitioning etc)
+Apache Spark based collaborative environment. (Colaborative - All 3 persona)
+It's a big data analytical service, means you can process all types of data - unstructured, semi and structured.
+It can be connected with many other Azure services like Key vault, blob storages, data lake storages.
+
+Spark Session vs Spark Context-
+Spark session is the info that we provide that how much memory we'll use and other details like header option = true.
+In Databricks notebook it is by default created.
+Spark Context is a type of main function that is used to call the spark session and execute the command
+
+RDD vs Dataframes vs Datasets-
+All of them are APIs provided by Spark for Data processing and analysing
+They might return the same output but they differ in the way they process the data.
+RDD is an immutable distributed collection of datasets partitioned across a set of nodes of the cluster that can be recovered if a partition is lost, thus providing fault tolerance
+DataFrames are distributed collections of data organized into rows and columns.
+Datasets = Best of RDD + Best of Dataframes
+Datasets possess best of RDDs - OOP style + type saftety and best of Dataframes - structured format + optimization + memory management.
+RDD << Dataframes << Datasets
+
+.Why to use Databricks instead of ADF? - Both provides ETL
+1. Databricks provides an option where all 3 team - ML, SQL and DE team can work together.
+2. It also has feature of streaming live data through Spark API.
+
+.Spark Architecture-
+1. In memory and parallel processing
+2. Flowcahrt -
+User executes code - Driver node initiates the Spark Context - 
+DAG (Directed Acyclic Graph) creates logical plans and breaks into multiple smaller tasks - 
+Those tasks assigned to Task Executer - The Task Executer would request resources from Cluster Manager - 
+Driver node establishes connection between worker nodes and assigns them the work in form of .jar files - 
+Worker nodes completes the task and return the result back to the Driver node - 
+Driver returns the result to the user
+
+.Repartitioning vs colease vs Parallelise-
+Parallelise - Default partitioning feature.
+Repartitioning creates full shuffle on the data and 
+creates partition based on user inputs. The resulting data is hash partitioned
+and the data is equally partitioned - 
+it can be used to inc or dec the no of partitioning - 
+Merit - It creates equal sized partitions.
+Demerit - It is bad for performance as it involves full shuffle.
+
+.colease can only be used to dec the no of partitioning
+Merit - Good for performance as it does not involves shuffle.
+Demerit - Data skewness is more (the degree of asymmetry observed in partitioning)
+Also, It creates unequal sized partitions.
+
+.Interactive vs Job Cluster
+.Auto scaling feature
+
+.Managed (internal table) 
+Databricks creates the data and metadata of the table - They are stored in DBFS
+If deleted the  both data and metadata will delete.
+.Unmanaged (External tables) - They can be stored anywhere - DBFS, Lake storages etc.
+User specifies the location and manages the lifecycle of the table - 
+
+
+.Narrow Trasformations
+One input partiotion will contribute to one output partition
+For ex. Select * from all partitions -> all the partitions are giving equal results.
+More ex- Select, Filter, Union.
+.Wide Trasnformation
+One input partiotion contibutes to many output partiotions.
+For ex - sort, GroupBy, Repartition (all requires shuffle)
+
+
+.sort() vs .OrderBy()
+sort will sort the data within the partitions and display the result. It will not sort the output partition
+OrderBy will take all the data from the input partition and then sort on the output partition level.
+
+
+Datawarehouse
+Raw files -> ETL -> Datawarehouse -> Other Uses
+
+Datalake
+Raw files -> EL -> Datalake -> Transform -> Other Uses
+But Datalakes can turn into Data Swamps (Too much data of not use)
+
+Data Lakehouse
+Datawarehouse + Data Lake = Data Lakehouse
+
+
+
+
+
+SQL
+
+DDL - Deals with the structure - Create, Alter, DROP
+DML - Works on the data - Insert, Update, Delete 
+DQL - Select
+DCL - Grant, Revoke
+
+Delete vs Truncate
+Delete will delete row wise
+Truncate deletes all at once
+
+Normalization is to break a table into multiple tables to avoid duplicacy and improve accuracy
+Denormalization is opposite
