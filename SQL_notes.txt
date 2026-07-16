@@ -18,7 +18,7 @@ SQL notes
 11. 
 12.
 13.
-14.
+14. —v-v-v-v
 
 */
 ---------------------------------------------------------------------------------------
@@ -685,3 +685,215 @@ CTAS
         SELECT col1, col2
             INTO New_Table
         FROM Old_Table
+
+
+
+——————————————————————————————————————
+
+
+Temp tables (#) Present inside System databases >> tempdb
+
+    SELECT cols
+        INTO #Temp_table
+    FROM Permanent_Table
+
+
+
+Stored Procedure: ------------------------------------------------
+
+CREATE PROCEDURE Procedure_Name @Parameter datatype = 'USA'   -- By default it will pick USA if no value
+AS
+BEGIN
+    DECLARE @Variable INT
+    SELECT 
+        @Variable = COUNT(*)
+    FROM
+    WHERE  = @Parameter
+END
+
+EXEC Procedure_Name @Parameter = 'India'
+
+
+
+Using IF and ELSE in SP: ------------
+
+CREATE PROCEDURE Procedure_Name @Paratmeter = 'Default'
+AS
+
+IF EXISTS()
+BEGIN
+END
+
+ELSE
+BEGIN
+END
+
+
+Error Handling in SP: ------------
+
+
+CREATE PROCEDURE Procedure_Name @Paratmeter = 'Default'
+AS
+
+BEGIN TRY
+END TRY
+
+BEGIN CATCH
+END CATCH
+
+
+
+
+Triggers on Table --------------------------------------------------------
+
+1. DML Triggers: 
+    AFTER
+    INSTEAD OF
+2. DDL Triggers
+3. Loggon Triggers
+
+
+CREATE TRIGGER Trigger_Name
+ON Table_Name
+AFTER INSERT, UPDATE, DELETE
+BEGIN
+
+END
+
+
+
+Indexes (The Data Structure )--------------------------------------------------------
+
+Types:
+    Structure: Clustered and Non Clustered
+    Storage: Row-Store and Column-Store
+    Functions: Unique and Filtered
+
+Data of Tables are stored in Pages - The smallest unit of storage in a DB.
+1. Index Page
+2. Data Page
+
+By default if we dont provide index, the data is stored in a heap = Table without clustered index.
+
+
+Structure index: Clustered: Here Index are clustered (grouped in a page)
+    1. It will sort asc all the data in data pages.
+    2. It will implement B-Tree = Hierarchical structure storing data at leaves.
+    3. On top of all sorted data pages, index pages will be made according to groups.
+    4. In a form of B-Tree, 
+        from root nodes to intermidiate nodes = Clustered Index pages will be there.
+        on Leaf nodes = data pages will be there.
+
+
+Structure index: Non Clustered: 
+    1. It WILL NOT sort the data pages.
+    2. This time data pages will not be a part of B-Tree, they will be outside of B-Tree.
+    3. On Leaf nodes = Index pages which contains unique index for each data in data page.
+        from root nodes to intermidiate nodes = Clustered Index pages will be there.
+
+Syntax:
+
+CREATE CLUSTERED/NONCLUSTERED INDEX Index_name on Table_name (col1 asc, col2 desc) 
+-- default is NONCLUSTERED
+
+NOTE - If creating indexes on multiple cols, Please use the same order of cols while creating index, if it is col1, col2 in table then create index in that order only, col2 should not come before col1.
+
+Storage Index: Row-Store:
+    1. Table will be splitted into multiple rows.
+    2. Each group of rows will be stored in multiple data page.
+    3. Data page will store data row by row.
+
+
+
+Column-Store index: (Faster than Row Store bcz of compression)
+    1. Table will divide data into row groups.
+    2. Further, data will be splitted into multiple columns.
+    3. Compression will happen on each columns, like encoding a value of a column.
+    4. Now SQL will use LOB(Large OBject Page) which is not the same data page used earlier.
+    5. SQL will then store value of one column together in a data page. A single data page will contain a single column data.
+    6. Data page will store data column by column.
+    7. In Clustered Column-Store index, the original table will be deleted and the final LOB table will be there, while in NonClustered Column-Store index, the original table stays.
+
+
+Syntax: 
+    CREATE NONCLUSTERED COLUMNSTORE INDEX Index_name
+    on Table1(cols..)     -- default is ROWSTORE if COLUMNSTORE is not specified
+
+    CREATE CLUSTERED COLUMNSTORE INDEX Index_name
+    on Table1             -- If Clustered, then not allowed to used cols..
+
+
+
+Filtered Index: Only aplicable in Rowstore Index
+	Adding WHERE clause.
+	
+	CREATE NONCLUSTERED INDEX Index_name on Table1(col)
+	WHERE col = ‘USA’
+
+
+Partition function--------------------------------------------------------
+
+Divide a big table into smaller partitions but treated as a single table.
+For eg we can partition by year.
+
+Step 1:
+    CREATE PARTITION FUNCTION PartitionByYear(Datatype)
+    AS PartitionType LEFT/RIGHT FOR VALUES ()
+
+        CREATE PARTITION FUNCTION PartitionByYear(DATE)
+        AS RANGE LEFT/RIGHT FOR VALUES ('2023','2024','2025')
+
+    Query all the Partition Function:
+        SELECT * from sys.partition_functions
+
+Step 2:
+    Create File Groups: Logical container of one or more data files to help organise partitions.
+
+    ALTER DATABASE DB1 ADD FILEGROUP FG_2023
+    ALTER DATABASE DB1 ADD FILEGROUP FG_2024
+    ALTER DATABASE DB1 ADD FILEGROUP FG_2025
+
+    Query all data files:
+        SELECT * from sys.filegroups 
+        WHERE type = 'FG';
+
+Step 3:
+    Create Data files: .ndf
+
+    ALTER DATABASE DB1 ADD FILE
+    (
+        NAME = P_2023, -- Logical Name
+        FILENAME = 'path..\p_2023.ndf'
+    ) TO FILEGROUP FG_2023
+
+Step 4:
+    Create Partition scheme for which partition in partition function belongs to which file group.
+
+    CREATE PARTITION SCHEME SchemePartitionByYear
+    AS Partition PartitionByYear
+    TO (FG_2023, FG_2024, FG_2025)
+
+Step 5:
+    Create Partitioned Table
+
+    CREATE TABLE Table1(
+        order_id INT,
+        order_date DATE
+    ) ON SchemePartitionByYear(order_date)
+
+Step 6: 
+    Insert data into Partitioned Table
+
+    INSERT INTO Table1 VALUES(1, '2023');
+
+
+
+
+
+
+
+
+
+
+
+

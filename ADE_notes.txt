@@ -1,0 +1,746 @@
+New notes - ADE
+
+
+SQL
+1. Select * INTO Table2 from Table1 Where 1 = 2 -- This will only copy the table structure
+
+2. PK vs Unique - 
+    PK cannot have any null but Unique can have 1 null
+
+3. Auto increment in SQL - Identity(from where to start, How much to increment)
+    CREATE Table1(
+    S_no INT PRIMARY KEY Identity(1,1)
+    )
+
+4. TRUNCATE vs DELETE
+    In DELETE we can pass the filter.
+    If TRUNCATED, then Identity(x,y) will start from begining whereas if deleted then it will start from the next value of last saved S.No.
+
+5. String Functions:
+    UPPER(), LOWER(), LEFT(String, 3), RIGHT(String, 3), 
+    substring(String, start, len), 
+    TRIM(String), LTRIM(String), RTRIM(String),
+    REPLACE(String, what to replace, what to add),
+    REVERSE(String)
+    CONCAT(String1,SPACE(1),String2) is same as CONCAT_WS(' ',String1,String2)
+
+6. Self join:
+    Eg: Emp_id who have salary more than their managers:
+    SELECT a.Emp_id, a.Emp_name, b.Emp_name as Manager_name
+    FROM TableEmp a LEFT JOIN TableEmp b
+    ON a.parent_emp_id = b.Emp_id
+    where a.salary > b.salary;
+
+7. Star vs Snowflake schema:
+    Direct relation btw 1 fact and multiple dim = Star
+    Indirect relation btw 1 fact and multiple dim = Snowflake
+
+8. IIF(10 = 10, 'Passed', 'Failed')
+
+9. OFFSET + FETCH:   
+    OFFSET will Skips the rows, Order By is needed, followed by FETCH, which will Limit the rows
+    SELECT * FROM Tab1 ORDER BY col1
+    OFFSET 10 ROWS                -- Will show rows from 11
+    FETCH NEXT 10 ROWS ONLY    -- Will show 11 to 20
+
+
+Schema can help in DCL
+
+
+10. Merge: It has 3 branch:- INSERT, UPDATE and DELETE, can be in any order
+    Sync talbes, make the data of two or more tables same.
+    MERGE TargetTable T
+        USING SourceTable S
+        ON T.Emp_Id = S.Employee_ID
+    WHEN NOT MATCHED THEN
+        INSERT (cols) VLAUES(s.cols)
+    WHEN MATCHED THEN 
+        UPDATE T.col = S.col
+    WHEN NOT MATCHED BY SOURCE THEN
+        DELETE;
+
+11. Benefits of Custom Schema: IAM policy
+
+12. GROUB BY vs GROUB BY ROLLUP vs GROUB BY CUBE
+    ROLLUP: sorting + Grand Total
+    CUBE:     sorting + sub total + Grand Total
+
+13. PIVOT(): Aggregates then transforms Rows into columns
+    SELECT * FROM (
+        SELECT cols from Emp
+    )T
+    PIVOT(SUM(SALARY) FOR Dept IN (cols))
+
+    UNPIVOT(): Columns into Rows
+    SELECT * FROM (
+        SELECT cols from PivotedTable
+    )T
+    UNPIVOT(SALARY FOR Dept IN (cols))U
+
+
+14. PRINT(1) vs SELECT 1
+    Select will show in tabular format
+
+Q. Diff btw IFF() and IF ELSE
+    1. IFF(exp, true, false) needs all three conditions. IF ELSE can skip ELSE part
+    2. IFF() can return only single True or False condition. IF ELSE can return multiple.
+        Use BEGIN END for returning in batch.
+        IF @x=10
+            BEGIN
+                SELECT 1
+                SELECT 2
+            END
+        ELSE
+            SELECT 3
+
+
+While Loop:
+    DECLARE @x int = 0
+    WHILE @x < 10
+        BEGIN
+            print(@x)
+            SET @X = @X + 1
+        END
+
+
+Convert to JSON
+    SELECT * FROM Table
+        FOR JSON PATH
+
+
+OUTPUT Clause:
+    It will display the changes happened.
+    INSERT INTO Table(cols) 
+    OUTPUT INSERTED.*
+    VALUES(..)
+
+
+Q. Diff btw Table and @Table
+    Table is stored permanent but @Table variable is stored unitl session ends.
+    DECLARE @T TABLE(
+        cols dtype
+    )
+
+SCD Type 1: History is not preserved, it is overwritten
+    MERGE INTO Product T
+        USING Product_Stage S
+            ON T.Product_Key = S.Product_Key
+    WHEN NOT MATCHED THEN
+        INSERT(cols)
+        VALUES(S.cols)
+
+    WHEN MATCHED THEN
+    UPDATE SET T.col = S.col
+
+
+SDC Type 2: Preserve history by adding a row
+    ALTER TABLE Product ADD Start_Date datetime;
+    ALTER TABLE Product ADD End_Date datetime;
+    ALTER TABLE Product ADD IsActive bit;
+
+    INSERT INTO Product
+    SEELCT cols FROM(
+        MERGE INTO Product T
+            USING Product_Stage S
+            ON T.Product_key = S.Product_key
+
+        WHEN NOT MATCHED THEN
+            INSERT(cols.., Start_Date, End_Date, IsActive)
+            VALUES(S.cols.., FORMAT(GETDATE(), 'yyyy-MM-dd'), NULL, 1)
+
+        WHEN MATCHED AND IsActive =1 THEN
+        UPDATE SET End_Date = FORMAT(DATEADD(DD,-1,GETDATE()), 'yyyy-MM-dd'), IsActive = 0
+    )
+
+
+SDC Type 3: Preserve history by adding a column
+    ALTER TABLE Product ADD Prev_Price_1 int;
+    ALTER TABLE Product ADD Prev_Price_1_EndDate datetime;
+    ALTER TABLE Product ADD Prev_Price_2 int;
+    ALTER TABLE Product ADD Prev_Price_2_EndDate datetime;
+
+    MERGE INTO Product T
+    USING Product_Stage S
+    ON T.Product_key = S.Product_key
+
+    WHEN NOT MATCHED THEN
+        INSERT(cols)
+        VALUES(S.cols)
+
+    WHEN MATCHED AND (T.col <> S.col) THEN
+        UPDATE SET T.col = S.col,
+        Prev_Price_1 = S.Price
+        Prev_Price_1_EndDate = FORMAT(DATEADD(DD,-1,GETDATE()), 'yyyy-MM-dd')
+        Prev_Price_2 = T.Prev_Price_1
+        Prev_Price_2_EndDate = T.Prev_Price_1_EndDate
+
+    
+
+Functions:
+    Types:
+        Scalar Func: Returns a single value
+            CREATE FUNCTION fn_getFullName(@fname varchar(100), lname(100))
+                RETURNS varchar(100)
+                AS
+                BEGIN
+                    RETURN @fname + ' ' + @lname
+                END
+
+        Inline Table-valued Func(ITVF): Returns table (fastest)
+            CREATE FUNCTION dbo.fn_GetOrdersByCust(@CustID int)
+                RETURNS TABLE 
+                AS
+                RETURN(
+                        SELECT * FROM Table Where CustID = @CustID
+                );
+                
+        Multi-statement TVF: Returns Table using Begin/End
+            CREATE FUNCTION dbo.fn_GetHighValueOrders(@Amount int)
+                RETURNS @Result TABLE(
+                    OrderID varchar(30),
+                    SalesAmt money
+                )
+                AS
+                BEGIN
+                    INSERT INTO @Result
+                    SELECT cols
+                    FROM Tab1
+                    WHERE SalesAmt > @Amount
+
+                    RETURN;
+                END;
+
+FUNCTIONS vs STORED PROCEDURES:
+    Func always returns a value or a table.
+    While calling a function, need to mention DB.functionName.
+    You can call function inside a SP, but not SP inside a function.
+
+
+Cross Appply vs Outer Apply:
+    Both are used to join Table valued function (TVF)
+    Cross apply is like inner join
+    Outer Apply works like Left join
+
+
+
+
+
+Azure services---------------------------------------------------------
+
+Resource groups - Logical container in which we can create data factory, databricks, data lakes.
+
+Storage - ADLS Gen2. ADLS Gen2 used for big data analystics, blob used for general storage.
+
+SQL server DB (only service which is billed even if not used)
+Azure SQL(OLTP Transaction workloads - freq updates) vs Azure Synapse (OLAP)
+    Creating a Server first with extension - database.windows.net
+        set SQL server username and password
+    Configure compute and storage
+        Tier - v-core based/ DTU-based
+
+Optimize performance in synapse analytics-
+    Use column store indexes
+    use proper partiioning with date range
+    use hash distribution for large joins, avoid shuffles 
+
+Azure Data Factory - Code free ETL Tool
+    Pipeline - flow of control of tasks
+    After creating a pipeline we have:
+        Left Pane:
+            Pipeline
+            CDC
+            Datasets
+            Dataflow
+            Power query
+
+        Right Pane:
+            Parameter - Just like variables we can create parameter, but it has more dtypes.
+            Variables - We can set a variable and use it in any activity like 'Set variable'
+            Settings
+            Output - Output section has:
+                Activity name:
+                    Input(Source details), Output and Details
+                Activity Status:
+                    Success or Failed, if failed - error details are present.
+
+        Acitivty - Tasks are performed using activity. Activites can be chained.
+            Data movement Acitivty
+            Data Transformation Acitivty
+            Control Activities
+        
+        Integration runtime - Compute infrastructure needed to execute the pipeline.
+            Azure IR - for connecting clound based data sources
+            Self-hosted IR - for conecting to on premise data sources
+                For on premise to cloud-
+                    1. Self hosted IR or Azure DB migration service to seed the target in azure
+                    2. For near real time, enable CDC in source SQL server
+            SSIS IR - for migrating on primse SSIS package to azure
+        Linked Services - Connection properties for connecting to different data sources. Authentication entity which Establishes connection to a service from where data is pushed/extracted. 
+        Dataset - Pointer or reference to the application from where data is pushed/extracted.
+            Binary dataset can collect all types of files. If source Binary then Sink should also be Binary.
+
+        You need IR for LS and you need LS for a Dataset.
+        If different ADLS then different Linked Service.
+        LS and IR are available in udner Manage section in ADF.
+        Linked Service >> Dataset >> Activity >> Pipeline
+
+        Copy data activity - 
+            General - Activity name
+            Source - Source Dataset info
+            Sink - Sink dataset info
+            Mapping 
+            Settings
+
+            Use Wildcard paths in source to filter only .csv files or .txt files
+            Use additional columns option in Source for adding it in destination sql table.
+            Filter by last modified in Source - to pick only those files modified recently.
+
+        Variables are created on pipeline level.
+
+        For Each activity- If needed to do same task many times.
+            Inside for each activity we can create separate activities.
+
+        Lookup activity - Reads the content of the dataset. Cannot fetch more than 5000 rows or 4 MB.
+
+
+    Key Vault service - Used to store secrets/ passwords. We need to create a separate linked service.For private info, use Azure Key valut or Dynamic data masking and enable role based access.
+
+
+    Load types- 
+        Truncate and Load - Precopy script
+        Upsert - 
+        Incremental - add a datetime column in soruce and check > last time. incremental can be done by watermark columns - datetime
+
+    Triggers - For adhoc loads. Manage >> Triggers.
+        Types
+            Schedule trigger - mostly used, time based. Can also add recurrence
+            Tumbling window trigger
+            Storage events trigger
+            Custom trigger
+
+    Diff btw dataflow vs pipeline
+        Dataflow is mainly used for adding transformation in E and L.
+        Dataflow maily works with clusters. Therefore in transformation, optimize option is there.
+        Dataflow also has a data priview option to see the live changes in data, it uses clusters.
+        A dataflow can be inside a pipeline.
+
+    Polybase in Azure Synapse - query data directly from blob or ADLS without importing it first.
+
+    Schema drift - if source data schema changes. In ADF use mapping data flows with schema drift enabled.
+
+    Azure Stream Analytics is a real time analytics engine designed to process real time streaming data with SQL like language for aggregation partitionning etc
+    It ingests from Eventhubs, IOT hubs or blobs and can output to multiple sinks
+    ASA supports sliding, hopping and tumbling window constructs- these are the rolling aggregates
+
+
+
+    Data lineage is the process of tracking a dataset's lifecycle from its origin, through various transformations (ETL/ELT jobs, calculations), to its final destination
+    Track data lineage and governance in azure - Purview team
+
+    data Skewness measures the asymmetry of a data distribution
+    handle data skewness - choose a diff distribution column(salting) that better distributes the data or swith to round robin
+
+    Best practices for cost optimization - 
+        right size compute, autoscaling, for adhoc workloads try servelrless
+
+
+
+
+
+Py- ---------------------------------------------------------------------------
+
+    Interpolation - technique to replace values of a variable in a placeholder or a template.
+        x=y=10
+        print("Value of x and y is %s %s" %(x,y))            -- one way is %s then %(var)
+        print("Value of x and y is {} {}" .format(x,y))        -- another way is {} then .format()
+        print(f"Value of x and y is {x} {y}")                -- best way
+
+    reverse loop:
+        for i in range(10, 0, -1):
+            print(i)
+
+    break and continue:
+        break will exit the loop, continue will skip the current iteration.
+
+    l = [1,2,3,4,5]
+    l[:2]
+        1,2
+    l[3:]
+        4,5
+    len(l)
+        5
+    if 6 in l:
+        false
+    l.append() -- adds in last
+    l.pop() -- b default removes last element, if index not given.
+    l.reverse()
+    l.sort()
+
+    set = {} = no update, no indexing but unique characters only
+    unique_lst = list(set(l))
+
+    s="Suraj"
+    s[::-1]
+    "a" in s     -- checks a is there in Suraj
+    s.strip()    -- trim
+    s.capitalize()    -- camelcase
+    s.find("u")
+    s.split("")        -- ['S','u','r','a','j']
+
+    List comprehension
+    new_l = [i*2 for i in l]
+        is similar to
+    new_l=[]
+    for i in l:
+        new_l.append(i*2)
+
+    datetime.datetime.now()        -- 1st datetime is module, 2nd is class.
+
+    try:
+        code
+    except Exception as e:
+        print(e)
+    finally:
+        print("This will run always")
+
+
+    Arguments:
+        Default arguments:
+            While passing argument in a funtion, wwe can declare a default argument:
+                def func(a="name"):
+                func("noname")         -- if called with an arg, it will overwrite
+        Arbitrary arguments:
+            def add(*a):
+                return sum(a)
+        Keyword agruments:
+            def k(**a):
+                return a         -- need to pass key value agrs to return as dict.
+            k(a=1, b="c", c=2)  -- output: {'a':1, 'b':'c', 'c':2}
+
+    a = lambda x,y : x+y
+    a(1,2)
+
+    map(function, collection)     -- this will map list/set to the function
+
+    functools.reduce(function, list)         -- reduce is used to sum/reduce it to one value.
+
+    Recursion:
+        It is implemented on function and uses Stack to store the value.
+        For eg, in below func, everytime the fuction is calling itself, it stores the current iteration result in a stack then recurses. Once the recursion is complete, it returns LIFO. Therefore, below function will return 1,2,3,4,5 and not 5,4,3,2,1
+
+            def func(a):
+                if a>0:
+                    func(a-1)
+                    print(a)
+            func(5)
+
+    Generators:
+        A special type of function, which iterates over a sequence lazily. Uses 'yield'.
+        Yield is different from return as after return, the function stops whereas in yield, the functio pauses, remembers the last state and resumes once again when next() is called.
+
+        def g():
+            yield 1
+            yield 2
+            yield 3
+        v = g()
+        next(v)        -- will return 1
+        next(v)        -- will return 2
+        next(v)        -- will return 3
+
+    Decorators:
+        A special type of function which modifies the behaviour of another function without changing its code. Pass the base function as an argument to the decorator.
+
+        def add_sprinkels(func):
+            def wrapper():
+                print("You add sprinkles")
+                func()
+            return wrapper
+
+        @add_sprinkels                        -- decorator
+        def get_ice_cream("vanilla"):        -- base function
+            print("Here is your ice cream")
+        
+        get_ice_cream()
+
+
+
+Big Data - ----------------------------------------------------------------------------------
+
+    4 V's: 
+        Volume: Dealing with TB's of data
+        Velocity: Speed at which data is received/processed
+        Variety: Structured/ Unstructured data
+        Veracity: Accuracy/ quality of data.
+
+    Hadoop is a framework (non cloud) which was later handed over to Apache and it contains multiple tools and technologies to process and manage big data.
+        HDFS - Hadoop Distributed Storage File System. Data is stored across multiple worker nodes.
+        MapReduce - Processing solution to big data. It has two stages, Map and Reduce, ocne map stage is completed, it is sent for reduce(filter, sort, aggregate). Apache spark is an alternative to MapReduce.
+        Sqoop - CLI ETL tool. Used for Data transfer from HDFS to Relational databases.
+        Hive - Datawarehousing tool, we can run queries like SQL know as HQL. Most demanded tool.
+        Hbase - NoSQL DB 
+
+    Apache Spark - Alternative to MapReduce (Processing solution to Big data):
+        Provides in-memory processing at lightning speed. 
+
+    Types of processing of data:
+        Batch processing: 
+            Processing high volumes of data in one go. Data size is known before processing begins. Data is processed in batches.
+            Need to wait for the output until entire data is processed.
+            Needs more resources.
+        Stream processing:
+            Processing stream of data which is flowing continuously, data size is known, produces real time output.
+            Needs less resources. Eg, Kafka, Azure stream analystics, Spark Streaming, Amazon Kinesis, GCP dataflow.
+
+
+
+Spark - (Transformation+Action = Lazy evaluation)---------------------------------------------------------
+
+    Open source unified computing engine with set of libraries for parallel data processing on computer cluster. Languages it supports - Scala, Python, Java, SQL and R.
+    It process data in RAM.
+
+    With othe installation of spark we get:
+        SparkSQL, Spark Streaming, MLlib, GraphX
+
+    Partition strategy:
+    1. Right number of partition based on number of cores
+    2. Right size of partition - evenly distributed partitions.
+    The parameter sc.defaultparallelism determines the number of partitions when creating data within spark. By default it is 8.
+    When reading data from external system, partitions are created based on parameter spark.sql.files.maxPartitionBytes which is by default 128 MB.
+    Repartition- df.repartition(4)
+        Function repartition is used to increase or decrease the partition
+        It always full shuffles the data and creates a new partition
+        It results in almost equal size partitions.
+    Coalesce- df.coalesce(4)
+        Used only to decrease the number of partition.
+        It doesn't full shuffle the data, it combines few partitions or shuffles only few partitions.
+        Due to partition merge, it creates uneven size of partition
+    df = saprk.createDataFrame(range(10), IntegerType())    -- creates df with 1 to 10.
+    df.rdd.getNumPartitions()
+        Out: 8                                                 -- by default, partitions are 8
+    df.rdd.glom().collect()                                 -- verify the data present in partitions
+
+    Transformations in Spark:
+        Narrow: Select, filter
+        Wide Leas to shffule: group by
+    Actions: 3 types:
+        1. View data in console
+        2. Colect data to native language
+        3. Write data to output data sources
+
+    Spark sesion:
+        Entry point for spark execution. Responsible to excute code in cluster.
+
+    Deploy modes:
+        Client: driver is in client/master node. Good for dev env, where we need freq to and fro of data. but the comunication betwek nodes os not good.
+        Cluster: The driver is executed in one of the executers. Good for production as we only deploy the needful. since the driver is in executer so the communication is good.
+
+    Spark Architecture (client deploy mode):
+    1. When deplying a spark application, we specify resource calculations.
+    2. Choose deploy mode: client(default) or cluster.
+    3. Driver contains the code.
+    4. Driver sends the code to DAG scheduler.
+    5. DAG scheduler will convert it to stages. 1stage will have only 1 wide transformation.
+    6. Since stages contains tasks, it will be sent to Task scheduler. it will execute based on stages.
+    7. Task manager will communicate with cluster manager.
+    8. Cluster manager(YARN) will check if executers are already deployed, then it will engage the required number of task slots(cores).
+    9. Tasks will be executed and the result from each core will be sotored in the RAM.
+    10. now another stage tasks will be performed. since it was dependent on stage0, so it will fetch those results sotred in the RAM across executors (shuffling).
+    11. if Spark.stop() is called, the first executors will be deallocated and thn driver.
+
+    Spark Architecture (clcuster deploy mode):
+    Here the driver is present in worker node therefore we dont have individual role of DAG scheduler, task scheduler or cluster manager, Here driver only distributes tasks with executors and their individual cores.
+        
+    Serialization vs DeSerialization in Spark - 
+        Serialization is a process to convert stream of data to bytes, it refers to converting complex data structures, objects or records into a format tha can be easily Transmitted over a network. It will store data in form of partitions. THey are the JVM objects present in the individual nodes in a clusters. When shuffle happens then also it is done.
+        DeSerialization - When the data/objects in the form of bytes reaches the another node then it needs to be converted back to object which is its original form.
+
+
+    Spark RDD vs Dataframes vs Dataset
+        All are spark interface API, or a data storage. 
+        Similarities - Fault taularant, distributed, Immutability.
+        Difference - 
+            RDD - Resilient means if RDD fails at a stage, we can get back the RDD which was created.
+                Distributed colection of JVM objects.
+                No schema (no header like structure)
+                When to use RDD - 
+                    perform low level transformation or actions on a dataset.
+                    data is unstructured.
+                    dont care about imposing a schema
+                    no need of optimization and performance benefits as we get it in df and datasets.
+            arr = [1,2,3,4]
+            rd = sc.parellelize(arr)             -- to make a rdd
+            rd.colect()                          -- to see the contents
+            rd.getNumPartitions()                -- to see no of partitions
+            rd.map(labda x: x+5).collect()       -- will add 5 to each valaue in rdd but notchange the rdd
+
+            ways to create RDD:
+                parellelize() - from python variables -> RDD
+                textFile() - from text files -> RDD
+
+            Lazy evaluation in RDD:
+                Transformations: map(), flatmap(), filter(), union(), sort(), groupByKey(), join()
+                Actions: colect(), take(), first(), saveAsTextFile()
+
+            A single spark application contains multile jobs, jobs are number of actions called.
+            A single job contains, mutiple stages which can be viewed in DAG.
+            A single stage contains multiple tasks.
+            1 task = 1 partition + 1 core/thread + x ram + logic/code.
+
+            Dataframe (only in Pyspark) - Distributed collection of Row objects.
+                supports Schema structure. Data is organised into named columns. Table like structure.
+                from pyspark.sql import sparksession
+                # create session
+                spark = sparksession.builder.appname().getorcreate()
+                # RDD and DF
+                rdd = spark.sparkContext.parellelize([data])
+                df = spark.createDataframe(rdd)
+            Since the dataframe is collection of row objects therefore we cn only detect errors on run time and not in compile time. but incase of a dataset, it is collection of class objects therefore in compile time the error can be found like typesafety.
+
+            Dataset(only in Spark-shell(scala) - Distributed colection of class objects.
+                supports Schema.
+                case class ClassName(col1:Int, col2:String) -- schema class before creating a dataset.
+                val ds = df.as[ClassName]                   -- Created a dataset
+
+    Narrow transf - no data movement across the clusters - map(), filter(), withColumn(), coalesce()
+    wide trans - data move across nodes/ shuffle - union(), join(), groupByKey(), reduceByKey()
+
+    Distributed Shared Variable - Broadcast and Accumulators (Both are Low level API)
+
+        Broadcast- bv = sc.broadcast(rdd/df)
+            It send a copy to all the worker nodes(executors) for execution of task. For eg, if we don not use broadcast, generally, the driver node partitions the data and distributes across worker nodes and stores it. If a shuffle is required then it becomes a costly operation. On the other hand, if braodcast is called, the data will not be partitioned but the same copy will be copied across all the nodes. Now no need of shuffle. It is mainly useful when we perform joining operation.
+                . Read only variables.
+                . Immutable
+                . no hard limit on size of broadcast variable.
+                . bv.unpersist() will remove bv from driver and executor ram.
+
+        Accumulators: AV will be shared across excutors. Works oppsite to broadscast variable. Then it will count acording to the requirement. It is mainly used for count.
+                . Write only variables
+                . Mutable
+                . Used mainly for count operations.
+                . Eleminates wide transformation for count related operations.
+
+    Cache and Persist API in Spark-
+        Through these we can store data in memory or disk or both. Cache always stores data in memory across worker nodes.
+        Persists allwos us to store the data in memory or disks
+
+    Optimizations in spark: (adaptive query execution, dynamic resource allocation, resource calculation, data skewnes handling) 
+
+        Catalyst optimizer in SPark- (only in DF and DS)
+            A powerful query optimization frameowork in spark SQL that optimizes query plans. It automatically finds out the most efficient plan to execute data operations.
+            It applies a series of transformations to produce efficient execution plans:
+                Step 1: It creates a logical plan: The SQL query or the DF API call is parsed into Abstract Syntax Tree (AST). 
+                Step 2: The AST is then converted into a logical plan, where references to tables and columns are resolved using catalog, this phase ensures that the logical plan is semantically correct. 
+                Step 3: Now this logical plan is optimized further using various rule based transformations(like 'predicate push down' which is pushing down filters to the data source and 'Projection pruning' which is selecting only that column for transformation).
+                Then this optimized logical plan gets converted to one or more physical plans. Each physical plan reprensents a different strategy for executing a query.
+                Step 4: The Optimizer estimates the cost of each physical plan using metrics like I/O, CPU and network usage, selecting plan with lowest cost.
+                Step 5: Finally code generation happens.
+
+    Spark context(close to spark engine) vs Spark session(close to user)
+        sc is the entry point to a spark application and it is an interface between driver and cluster manager. Without sc there can be no spark application. sc only deals with low level APIs. A single spark app can have only one sc.
+        
+        ss is a wrapper on top of sc.ss can deal with Low level+high level API+ Streaming functions. A single spark app can have multiple ss bcz 1. it can help in abstraction(one catalog per ss) but if we createOrReplcaeGlobalTempView then it can be acces from al ss. 2. every ss can have each config. 
+
+        #Initialize a spark session
+        from pyspark.sql import SparkSession
+        ss = SparkSession.builder.apName('myApp').getOrCreate()
+        df = ss.read.option("inferschema","true").option("header","true").csv("path")
+
+
+
+
+
+Databricks - --------------------------------------------------------------------------------
+
+    Founded by creators of Apache Spark. Unified Data Engineering, Analytics and ML platform built on Apache spark, Ingest, process, analyse, govern data at scale.It provides a platform to use services like clusters, Data Engineering, Machine Learning, Lakehouse, GenAI etc.
+    Apache spark is a big data technology.
+
+    High level architecture of Databricks-
+        Control plane:
+            It is where Databricks manages your backend services. This resides in your databricks cloud. It contains your notebok configurations, cluster configurations or your job information.
+        Data plane:
+            It is where your data is being processed. This resides in your customer's cloud. It consists of your client's data. It can store logs of versions or configuration.
+
+    In order to work with Databricks, we need to create virtual network. Databricks works on public+private subnets. 
+
+    Unity catelog(can be shared across workspaces) vs Hive metastore(workspace specific)
+    It is a Data Governance solution for Databricks.  It provides Centralied acess contol, data lineage, auditing and data discovery capabilities across databricks workspaces.
+    Prior to UC in databricks,  everyhing related to data and governance was managed at workspace level. Each workspace had its own hive metastore.
+    UC Metastore has 3 level namespace (Catalog+Schema+Table/Views) vs Hive metastore uses 2 level namespace(Schema + Table/Views)
+    UC is designed to work with cloud storage vs Hive designed for HDFS.
+    Administrative roles in UC-
+        Account admin: Can create and link metastores to workspaces, assign metastore admins, configure storage credentials and enable sharing.
+        Metastore admin: Have extensive privilege of the metastore. The only users who can grant privileges on the metastore itself.
+        Workspace admin: Can add users add groups to a workspace, delegate workspace admin roles and handle workspace objects.
+        Owner: Owner of the oject like table, views 
+
+    Service priincipals: Robot accounts which acts as user.
+        
+ 
+
+
+
+
+
+
+
+
+
+Extra notes---------------------------------------------------------------------
+
+RDD, Braodcast varible, accumulator are used in scala,
+df, ds, broadcast join are used in SparkSQL.
+Each spark application has its own driver and executors.
+Spark has 3 low level API - RDD, Broadcast and Accumulators. Low level API means which is closure to Spark core execution engine like hindi is to me.
+Spark has 2 high level API - Dataframe(pyspark) and Dataset(Scala).
+Never use python variables with rdd, df, ds, braodcast etc, bcz py var are not partitioned. If want to use the first convert it to spark low level or high level api.
+Typesafety is a feature in Scala and Java where datatype is not changed once declared.
+Tempview vs GlobalTempView - GlobalTempView can be acces from al ss.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

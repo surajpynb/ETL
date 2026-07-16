@@ -1,0 +1,400 @@
+DP-700 Notes:
+MS Fabric is designed to unify solution for data engineering, integration, and analytics.
+A semantic model is a way of viewing data using business friendly terminology. It's typically represented as a star schema.
+Data orchestration refers to the coordination and management of multiple data-related processes, ensuring they work together to achieve a desired outcome.
+Capacity is a dedicated set of resources that is available at a given time to be used. A tenant can have one or more capacities.
+Domain is a logical grouping of workspaces.
+Workspace is a collection of items that brings together different functionality in a single tenant.
+Items are the building blocks of the Fabric platform i.e data warehouses, data pipelines, datasets, reports, and dashboards.
+
+Course 1: Ingest data with Microsoft Fabric
+
+	Module 1: Ingest Data with Dataflows Gen2 in Microsoft Fabric
+		Dataflows Gen2:	cloud based ETL, Extract + Transform (visual) + Load
+			100+ sources and different destinations
+			Done by Power Query online
+			Can be a part of a pipeline
+			Can be scheduled.
+			Optimisations:
+				Fast copy - Speed of copy activity of pipeline + GUI of Dataflow. Options >> Scale >> Allow Fast copy.
+				Query Folding: Source do the work.
+			Limitations of Dataflow:
+				No support for row level security.
+				Need a fabric capacity.
+		Dataflows Gen2 provide a low-to-no-code solution to ingest, transform, and load data into your Fabric data stores
+
+	Module 2: Orchestrate processes and data movement with Microsoft Fabric
+
+		Data Pipeline: Copy + Transform (using code)
+			Pipelines are a sequence of activities that perform data movement and processing tasks.
+			Activities are the executable tasks in a pipeline.
+				There are two broad categories of activity in a pipeline.
+				Data transformation activities:- that encapsulate data transfer operations, including simple Copy  activities, dataflows (Gen2), Notebook activities, Stored procedure activities, Delete data activities, etc.
+				Control flow activities - activities that you can use to implement loops, conditional branching, or manage variable and parameter values. The wide range of control flow activities enables you to implement complex pipeline logic to orchestrate data ingestion and transformation flow.
+			Parameters: Pipelines can be parameterized.
+	 	Pipeline + Dataflow can be used in 2 ways:
+	 		Use Dataflow inside a pipeline.
+	 		Load data into lakehouse with piepline and use that lakehouse to extract the data in dataflow Gen2.
+
+	Module 3: Use Apache Spark in Microsoft Fabric
+
+	 	Apache Spark: Parquet files are immutable.
+	 		Clusters are Spark pools: consists of compute nodes that distribute data processing tasks. Contains one Head node and multiple worker nodes. By default Fabric provides 'starter pool'.
+	 		You can create new Spark pools in the Admin portal section of the workspace settings, under Capacity settings, then Data Engineering/Science Settings.
+	 		Settings while creating a new pool:
+				Node Family: Category of VM to be used for clusters. For eg, memory optimized.
+				Autoscale: Automatically assign nodes as needed.
+				Dynamic allocation: Dynamically allocate processes on the worker nodes.
+			Spark Session: 
+				When you run Spark code in Microsoft Fabric, a Spark session is initiated.
+			Spark Runtimes: 
+				Details like version of Apache Spark, Delta Lake, Python, etc.
+			Environments:
+				Spark runtimes, libraries, and configuration settings.
+			Native execution engine: 
+				processing engine that runs Spark operations directly on lakehouse infrastructure. 
+				To enable it:
+					%%configure 
+					{ 
+					   "conf": {
+					       "spark.native.enabled": "true", 
+					       "spark.shuffle.manager": "org.apache.spark.shuffle.sort.ColumnarShuffleManager" 
+					   } 
+					}
+			High concurrency mode
+				Share Spark sessions across multiple concurrent users or processes. A notebook uses a Spark session for its execution. When high concurrency mode is enabled, multiple users can run code in notebooks that use the same Spark session.
+			RDD (resilient distributed dataset): 
+				By default, Spark uses this data structure. 
+			Dataframe: (Part of Spark SQL library)
+				Common than RDD.
+			Graphics packages:
+				The Matplotlib library requires data to be in a Pandas dataframe rather than a Spark dataframe, so the toPandas method is used to convert it. Matplotlib library to create many kinds of chart; Seaborn to create highly customized charts.
+					from matplotlib import pyplot as plt
+					# Get the data as a Pandas dataframe
+					data = spark.sql(.....).toPandas()
+					plt.clf() # Clear the plot area
+					fig = plt.figure(figsize=(12,8))  # Create a Figure
+					plt.bar(x=data['Category'], height=data['ProductCount'], color='orange') # Create a bar plot
+					plt.title('Product Counts by Category') # Customize the chart
+					plt.xlabel('Category')
+					plt.ylabel('Products')
+					plt.grid(color='#95a5a6', linestyle='--', linewidth=2, axis='y', alpha=0.7)
+					plt.xticks(rotation=70)
+					plt.show()
+			Streaming data:
+				spark.readstream() will be required for spark.writestream().start()  #example in Course2 module4.
+			Spark SQL API:
+				df = spark.sql(...
+			Explicit Schema:
+				productSchema = StructType([ StructField("ProductID", IntegerType()) ])
+				df = spark.read.load('Files/data/product-data.csv', format='csv', schema=productSchema, header=False)
+		Incremental Data Load:
+			Loading the data only when it is available.
+		Version Control:
+			It requires Premium Per User (PPU) lisence. It works on the workspace level.
+		Data Masking:
+			-- For Email
+			ALTER TABLE Customers
+			ALTER COLUMN Email ADD MASKED WITH (FUNCTION = 'email()');
+			-- For PhoneNumber
+			ALTER TABLE Customers
+			ALTER COLUMN PhoneNumber ADD MASKED WITH (FUNCTION = 'partial(0,"XXX-XXX-",4)');
+			-- For CreditCardNumber
+			ALTER TABLE Customers
+			ALTER COLUMN CreditCardNumber ADD MASKED WITH (FUNCTION = 'partial(0,"XXXX-XXXX-XXXX-",4)');
+
+
+	Module 4: Get started with Real-Time Intelligence in Microsoft Fabric
+
+		Data analytics solutions enable two common patterns:
+			Batch data analytics: data is loaded at periodic intervals.
+			Real-time data analytics: is a form of  form of a lambda architecture where data from events is ingested in real-time (or near real-time) as events.
+		Characteristics of real-time data analytics solutions:
+			A data stream is unbounded - data is added to the stream perpetually.
+			Data records in the stream typically include temporal(time-based) data indicating when the event occurred.
+			Aggregation of streaming data is often performed over temporal windows.
+
+		Eventhouse contains one or more KQL databases - used for Real-Time datastreams or event based data.
+		To create an eventhouse, you must be working on a workspace with a Fabric capacity that supports the Real-Time Intelligence Fabric capability.
+
+		Eventstreams are like pipelines used to capture, transform, and load real-time streaming data.
+			5 Windowing functions in Eventstream: It is present as 'Time Window' in Group by event in Eventsteam.
+			https://learn.microsoft.com/en-in/training/modules/explore-event-streams-microsoft-fabric/4-route-event-data-to-destinations
+				tumbling windows divides incoming events into fixed and nonoverlapping intervals.
+				hopping windows are similar to tumbling windows but the periods can overlap i.e. event can belong to more than one window.
+				sliding windows gives the output only when the events are happening. Window duration is not fixed.
+				session windows group events that arrive at similar times filtering out time when there is no data. But, a max session window 	can be of 10 sec and timeout should be after 5 sec.
+				snapshot windows takes snapshot when everytime an event appears.
+		
+		KQL(case sensitive): One major disadvantage of using SQL over KQL is that it's not the native language of the engine and has to go through a transformer. This language difference prevents it from being published to Power BI directly from the Queryset. 
+			--
+			explain
+			Select count(*) from Weather
+			Weather
+			| count
+
+			Select col1 as one, col2 from Weather
+			KQL: Weather
+			| project one = col1, col2
+
+			Overall example:
+			Weather
+			| distinct col1, col2
+			| summarize new1 = avg(col2) by col1	[summarize by = sum() with Group by]
+			| sort by col1 asc 						[desc is default in KQL]
+			| extend new2 = col1					[extend is similar to project]
+			| where col2 !~ 'some'					[~ is case insensitive]
+			| join kind = leftanti
+			| limit 5
+			| render piechart						[render is used for plotting graphs]
+
+			KQL Materialized views: The view encapsulates a summarize statement.
+				.create materialized-view TripsByVendor on table Automotive
+				{
+				    Automotive
+				    | summarize trips = count() by vendor_id, pickup_date = format_datetime(pickup_datetime, "yyyy-MM-dd")
+				}
+
+			KQL Stored functions: 
+				.create-or-alter function trips_by_min_passenger_count(num_passengers:long)
+				{
+				    Automotive
+				    | where passenger_count >= num_passengers 
+				    | project trip_id, pickup_datetime
+				}
+
+		Activator is a technology in Microsoft Fabric that enables automated processing of events that trigger actions. For example, you can use Activator to notify you by email when a value in an eventstream deviates from a specific range or to run a notebook to perform some Spark-based data processing logic when a real-time dashboard is updated.
+		It operates based on four core concepts: Events, *Objects, Properties, and Rules.
+			Events: Each record in a stream of data represents an event.
+			Objects: The data in an event.
+			Properties: The fields in the event data.
+			Rules: conditions under which an action is triggered.
+
+
+Course 2: Implement a Lakehouse with Microsoft Fabric (7 modules)
+
+	Module 1: Introduction to end-to-end analytics using Microsoft Fabric.
+
+		Fabric is a unified software-as-a-service (SaaS) platform where all data is stored in a single open format in OneLake.
+		OneLake is Fabric's centralized data storage architecture that enables collaboration by eliminating the need to move or copy data between systems.
+		Shortcuts are references to files or storage locations external to OneLake. Note that it ensure data consistency and enable Fabric to stay in sync with the source.
+		Workspaces serve as logical containers.
+		In the admin portal you can manage groups and permissions, configure data sources and gateways, monitor usage and performance, access the Fabric admin APIs and SDKs - which can automate common tasks and integrate Fabric with other systems.
+		Admins can enable Fabric in the Admin portal > Tenant settings in the Power BI service.
+		The OneLake catalog helps you analyze, monitor, and maintain data governance. It provides guidance on sensitivity labels, item metadata, and data refresh status, offering insights into the governance status and actions for improvement.
+
+	Module 2: Get started with lakehouses in Microsoft Fabric
+
+		A lakehouse is a system that lets you store all types of data (structured, semi-structured, unstructured) in one place and analyze it efficiently like a data warehouse.
+		Lakehouse access is managed either through the workspace or item-level sharing.
+		When you create a new lakehouse, you have three different data items automatically created in your workspace.
+			The lakehouse contains shortcuts, folders, files, and tables.
+			The Semantic model (default) provides an easy data source for Power BI report developers.
+			The SQL analytics endpoint allows read-only access to query data with SQL.
+		Schema-on-read allows for more flexible data ingestion and transformation.
+		
+	Module 4: Work with Delta Lake tables in Microsoft Fabric:
+
+		Delta Lake is an open-source storage layer for Spark that enables relational database capabilities for batch and streaming data. Data lakehouses in Fabric are built on the Delta Lake format, which natively supports ACID (Atomicity, Consistency, Isolation, Durability) transactions.
+		The advantages of a relational database system with the flexibility of data file storage in a data lake. For each table, the lakehouse stores a folder containing Parquet data files. 
+		Benefits of using Delta tables include:
+			Relational tables that support querying and data modification.
+			Support for ACID transactions.
+			Data versioning and time travel.
+		Creating a delta table from a dataframe:
+			df = spark.read.load('Files/mydata.csv', format='csv', header=True)
+			df.write.format("delta").saveAsTable("mytable")
+		Managed vs external tables:
+			In the previous example, the dataframe was saved as a managed table; meaning that the table definition in the metastore and the underlying data files are both managed by the Spark runtime for the Fabric lakehouse. Deleting the table will also delete the underlying files from the Tables storage location for the lakehouse.
+			You can also create tables as external tables:
+				df.write.format("delta").saveAsTable("myexternaltable", path="Files/myexternaltable")
+		Optimize delta tables:
+			'OptimizeWrite' reduces the number of files as they're written. Instead of writing many small files, it writes fewer larger files.
+				In Microsoft Fabric, OptimizeWrite is enabled by default.
+				# Disable Optimize Write at the Spark session level
+				spark.conf.set("spark.microsoft.delta.optimizeWrite.enabled", False)
+			'Optimize' is a table maintenance feature that consolidates small Parquet files into fewer large files.
+			'V-Order': When you run Optimize, you can optionally run V-Order, which is designed for the Parquet file format in Fabric. V-Order enables lightning-fast reads, with in-memory-like data access times. V-Order is enabled by default in Microsoft Fabric.
+			The 'VACUUM' command enables you to remove old data files. The default retention period is 7 days.
+		Streaming with Delta tables:
+			df = spark.read.format("delta").table("orders_in") # Read the delta table
+			# Load a streaming DataFrame from the Delta table
+			stream_df = spark.readStream.format("delta").option("ignoreChanges", "true").table("orders_in")
+			stream_df.isStreaming  # Verify that the stream is streaming
+			# Write the stream to a delta table
+			output_table_path = 'Tables/orders_processed'
+			checkpointpath = 'Files/delta/checkpoint'
+			deltastream = transformed_df.writeStream.format("delta").option("checkpointLocation", checkpointpath).start(output_table_path)
+	
+	Module 7: Organize a Fabric lakehouse using medallion architecture design
+
+		Bronze layer: landing zone for all data
+		Silver: Refine, transform
+		Gold: Aggregate
+
+Course 3: Implement Real-Time Intelligence with Microsoft Fabric (4 modules)
+	Creating a real-time dashboard:
+		To create a real-time dashboard, you'll need a source of real-time data; such as an Eventhouse containing a KQL database. You can then create a real-time dashboard with a data source that references the real-time data.
+		When connecting the dashboard to the data source, you can specify one of two authorization schemes:
+			Pass-through identity - The data in the dashboard is accessed using the identity of the user viewing the dashboard.
+			Dashboard editor's identity - The data in the dashboard is accessed using the identity of the user who created the dashboard.
+	Pages: By default, a real-time dashboard has one page. However, you can add more pages as containers for more tiles.
+	Parameters: You can add flexibility to a real-time dashboard by providing parameters that users can use to filter the data displayed in the tiles.
+
+Course 4: Implement a data warehouse with Microsoft Fabric (6 modules)
+
+	The data in the Microsoft Fabric warehouse is stored in the Parquet file format.
+	The COPY statement serves as the main method for importing data into the Warehouse. It facilitates efficient data ingestion from an external Azure storage account.
+	To connect to an Azure storage account, you need to use either Shared Access Signature (SAS) or Storage Account Key (SAK).
+
+	Dimensional modeling, which involves structuring tables into fact tables and dimension tables.
+		A surrogate key is a unique system-generated identifier for each row in the dimension table. It's often an integer value that is automatically generated by the database management system when a new row is inserted into the table.
+		An alternate key or Business Key is often a natural or business key that identifies a specific instance of an entity in the transactional source system - such as a product code or a customer ID.
+	Measures are calculated fields that are based on the data in the tables in your data warehouse using the Data Analysis Expressions (DAX) formula language. Measures are the metrics that you want to analyze in your data warehouse.
+
+	Dynamic management views (DMVs) to monitor connection, session, and request status to see live SQL query lifecycle insights. With DMVs, you can get details like the number of active queries and identify which queries are running for an extended period and require termination.
+	There are currently three DMVs available to use in Fabric:
+		sys.dm_exec_connections: Returns information about each connection established between the warehouse and the engine.
+		sys.dm_exec_sessions: Returns information about each session authenticated between the item and engine.
+		sys.dm_exec_requests: Returns information about each active request in a session.
+	SCD:
+		Type 0 SCD: The dimension attributes never change.
+		Type 1 SCD: Overwrites existing data, doesn't keep history.
+		Type 2 SCD: Adds new records for changes, keeps full history for a given natural key.
+		Type 3 SCD: History is added as a new column.
+		Type 4 SCD: A new dimension is added.
+		Type 5 SCD: When certain attributes of a large dimension change over time, but using type 2 isn't feasible due to the dimension’s large size.
+		Type 6 SCD: Combination of type 2 and type 3.
+	Ranking functions: 
+		ROW_NUMBER returns the ordinal position of the row within the partition. For example, the first row is numbered 1, the second 2, and so on.
+		RANK returns the ranked position of each row in the ordered results. For example, in a partition of stores ordered by sales volume, the store with the highest sales volume is ranked 1. If multiple stores have the same sales volumes, they'll be ranked the same, and the rank assigned to subsequent stores reflects the number of stores that have higher sales volumes - including ties.
+		DENSE_RANK ranks rows in a partition the same way as RANK, but when multiple rows have the same rank, subsequent rows are ranking positions ignore ties.
+		NTILE returns the specified percentile in which the row falls. For example, in a partition of stores ordered by sales volume, NTILE(4) returns the quartile in which a store's sales volume places it.
+	Query insights feature that provides historical, aggregated information about the queries that have been run; enabling you to identify frequently used or long-running queries, and helping you analyze and tune query performance:
+		queryinsights.exec_requests_history: Details of each completed SQL query.
+		queryinsights.long_running_queries: Details of query execution time.
+		queryinsights.frequently_run_queries: Details of frequently run queries.
+
+	RLS (Row Level Security): 
+	When a user attempts to access data in the table, the security predicate function is invoked. 
+	If the function returns true, the row is accessible to the user; if it returns false, the row doesn't show up in the query results.
+	
+	CLS (column-level security):
+		-- Create roles
+		CREATE ROLE Doctor AUTHORIZATION dbo;
+		-- Grant SELECT on all columns to all roles
+		GRANT SELECT ON dbo.Patients TO Doctor;
+		-- Deny SELECT on the MedicalHistory column to the Receptionist role
+		DENY SELECT ON dbo.Patients (MedicalHistory) TO Receptionist;
+	Granular permissions:
+		GRANT
+		DENY
+		REVOKE
+
+Course 5: Manage a Microsoft Fabric environment (4 modules)
+	Use CI/CD in Fabric: 
+		Managing the lifecycle of Fabric items using CI/CD has two parts: integration and deployment. Integration is implemented using Git. Deployment is implemented using Fabric deployment pipelines. Automation of deployment or integration is implemented using Fabric REST APIs.
+		Git: Lets your team collaborate using branches, and provides version control. It helps you manage incremental code changes, and see code history.
+		Deployment pipelines: Lets you promote code changes to different environments like development, test, and production.
+		Fabric REST APIs: Enables automation and lets you programmatically manage CI/CD processes.
+	Monitor hub is the monitoring visualization tool in Microsoft Fabric. Monitor hub collects and aggregates data from selected Fabric items and processes. It stores Fabric activity data in a common interface so you can view the status of multiple different data integration, transformation, movement, and analysis activities in Fabric in one place, rather than monitor each separately.
+
+	Fabric security model:
+		Fabric has three security levels and they're evaluated sequentially to determine whether a user has data access. The order of evaluation for access is:
+			Microsoft Entra ID authentication: checks if the user can authenticate to the Azure identity and access management service, Microsoft Entra ID.
+			Fabric access: checks if the user can access Fabric.
+			Data security: checks if the user can perform the action they've requested on a table or file.
+	Workspace roles:
+		Admin - Can view, modify, share, and manage all content and data in the workspace, and manage permissions.
+		Member - Can view, modify, and share all content and data in the workspace.
+		Contributor - Can view and modify all content and data in the workspace.
+		Viewer - Can view all content and data in the workspace, but can't modify it.
+	Fabric provides a set of PowerShell cmdlets that you can use to automate common administrative tasks. 
+	Endorsement is a key governance feature that builds trust in your data assets by marking Fabric items as reviewed and approved. 
+
+
+
+
+
+
+Streaming data:
+        spark.readstream() will be required for spark.writestream().start()  #example in Course2 module4.
+      
+
+Native execution engine: 
+        processing engine that runs Spark operations directly on lakehouse infrastructure. 
+
+-- For Email
+      ALTER TABLE Customers
+      ALTER COLUMN Email ADD MASKED WITH (FUNCTION = 'email()');
+      -- For PhoneNumber
+      ALTER TABLE Customers
+      ALTER COLUMN PhoneNumber ADD MASKED WITH (FUNCTION = 'partial(0,"XXX-XXX-",4)');
+      -- For CreditCardNumber
+      ALTER TABLE Customers
+      ALTER COLUMN CreditCardNumber ADD MASKED WITH (FUNCTION = 'partial(0,"XXXX-XXXX-XXXX-",4)');
+
+
+
+        tumbling windows divides incoming events into fixed and nonoverlapping intervals.
+        hopping windows are similar to tumbling windows but the periods can overlap i.e. event can belong to more than one window.
+        sliding windows gives the output only when the events are happening. Window duration is not fixed.
+        session windows group events that arrive at similar times filtering out time when there is no data. But, a max session window   can be of 10 sec and timeout should be after 5 sec.
+        snapshot windows takes snapshot when everytime an event appears.
+    
+Overall example:
+      Weather
+      | distinct col1, col2
+      | summarize new1 = avg(col2) by col1  [summarize by = sum() with Group by]
+      | sort by col1 asc            [desc is default in KQL]
+      | extend new2 = col1          [extend is similar to project]
+      | where col2 !~ 'some'          [~ is case insensitive]
+      | join kind = leftanti
+      | limit 5
+      | render piechart           [render is used for plotting graphs]
+
+
+'Optimize' is a table maintenance feature that consolidates small Parquet files into fewer large files.
+'V-Order': When you run Optimize, you can optionally run V-Order, which enables lightning-fast reads, with in-memory-like data access times. V-Order is enabled by default in Microsoft Fabric.
+
+Dynamic management views (DMVs) to monitor connection, session, and request status to see live SQL query insights. 
+  There are currently three DMVs available to use in Fabric:
+    sys.dm_exec_connections: Returns information about each connection established between the warehouse and the engine.
+    sys.dm_exec_sessions: Returns information about each session authenticated between the item and engine.
+    sys.dm_exec_requests: Returns information about each active request in a session.
+
+Query insights feature that provides historical, aggregated information about the queries that have been run; enabling you to identify frequently used or long-running queries, and helping you analyze and tune query performance:
+    queryinsights.exec_requests_history: Details of each completed SQL query.
+    queryinsights.long_running_queries: Details of query execution time.
+    queryinsights.frequently_run_queries: Details of frequently run queries.
+
+SCD:
+    Type 0 SCD: The dimension attributes never change.
+    Type 1 SCD: Overwrites existing data, doesn't keep history.
+    Type 2 SCD: Adds new records for changes, keeps full history for a given natural key.
+    Type 3 SCD: History is added as a new column.
+    Type 4 SCD: A new dimension is added.
+    Type 5 SCD: When certain attributes of a large dimension change over time, but using type 2 isn't feasible due to the dimension’s large size.
+    Type 6 SCD: Combination of type 2 and type 3.
+
+Workspace roles:
+    Admin - Can view, modify, share, and manage all content and data in the workspace, and manage permissions.
+    Member - Can view, modify, and share all content and data in the workspace.
+    Contributor - Can view and modify all content and data in the workspace.
+    Viewer - Can view all content and data in the workspace, but can't modify it.
+
+
+
+Use Promotion for share and collaboration.
+Use Certification for quality assurance.
+Use Master Data for your core, trusted datasets.
+
+
+
+
+
+
+
+
+
+
