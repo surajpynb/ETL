@@ -695,6 +695,7 @@ Spark has 2 high level API - Dataframe(pyspark) and Dataset(Scala).
 Never use python variables with rdd, df, ds, braodcast etc, bcz py var are not partitioned. If want to use the first convert it to spark low level or high level api.
 Typesafety is a feature in Scala and Java where datatype is not changed once declared.
 Tempview vs GlobalTempView - GlobalTempView can be acces from al ss.
+java 21 is used for pyspark
 
 
 
