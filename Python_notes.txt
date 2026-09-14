@@ -1,4 +1,4 @@
-wDatabricks and SQL notes
+Databricks and SQL notes
 
 
 Databricks- (In-memory computation, Lazy Evaluation, Fault Tolerance, partitioning etc)

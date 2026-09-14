@@ -679,10 +679,51 @@ Databricks - -------------------------------------------------------------------
 
 
 
+Snowflake:
+3 layers:
+    Cloud service 
+    Compute
+    Storage
 
+Data loading approaches:
+    Bulk using external:
+        create IAM role for S3fullaccess in AWS
+        create storage integration in Snowflake
+        crate file format
+        create external stage
+        copy into table
+    Snowpipe: It is Event based
+        create IAM role for S3fullaccess in AWS
+        create storage integration in Snowflake
+        crate file format
+        create external stage
+        create pipe as copy into table from stage
+        In S3 create event notification 
 
+Streams: it tracks all DML operations against the source table. 
+        It adds 3 columns to the table:
+            METADATA$ACTION, METADATA$ISUPDATE, METADATA$ROW_ID
+        Types of streams:
+            Standard: Tracks all operations
+            Append: Tracks only append
+            Insert: Tracks only inserts
 
+Task: Run sql in schedule. It is not event based. 
+    CRON menas particular time like Sun 2 pm.
+    NON CRON means like in every 5 mins.
+    Types:  
+        User managed
+        serverless
 
+        create task my_task as insert into table select * from tab1;
+        alter task my_task resume;
+
+Time travel: SET Retention time before this.
+    AT or BEFORE
+        SELECT * from tab1
+        AT(TIMESTAMP => ..)
+    UNDROP TABLE/DB
+Use FAIL-SAFE (default 7 days - not changable) if want to recover more than retention period.
 
 
 Extra notes---------------------------------------------------------------------

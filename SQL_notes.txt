@@ -15,24 +15,17 @@ SQL notes
 9. INFORMATION_SCHEMA is a system defined schema with built in views that provide info about the DB like tables and columns.
     SELECT * FROM INFORMATION_SCHEMA.TABLES or SELECT * FROM INFORMATION_SCHEMA.COLUMNS
 10. If you create any temp tables, it will be available inside Database >> System Database >> tempdb.
-11. 
-12.
-13.
-14. —v-v-v-v
 
-*/
----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------------------
 
 sql - a language to talk to DB
 DB - Where the data lives
 DBMS - Manager of the DB
 server - where DB lives
 
-
 DDL - CREATE, ALTER, DROP
 DML - INSERT, UPDATE, DELETE
 DQL - SELECT
-
 
 types of DB-
 SQL - 
@@ -42,7 +35,6 @@ NoSQL -
     column based(Apache cassandra, Amazon Redshift), 
     graph db(Neo4j), 
     document db (MongoDB)
-
 
 Clauses (Divide it into parts)- SELECT, DISTINCT, TOP, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY
 
@@ -70,12 +62,10 @@ Table level vs Row level Constraint:        ------------------- IMP ------------
             Emp_id int PRIMARY KEY
         );
 
-
 Nested Sorting - 
 
 SELECT * FROM Table1
 ORDER BY County DESC, Score Asc
-
 
 For Group by, all the columns listed in select, should either be in group by or in aggregation.
 For eg:
@@ -84,14 +74,12 @@ SELECT col1, col2, col3, MAX(col4)
 FROM Table1
 GROUP BY col1, col2, col3;
 
-
 Use HAVING only on aggregated column and only after GROUP BY
 
 SELECT col1, col2, col3, MAX(col4)
 FROM Table1
 GROUP BY col1, col2, col3
 HAVING MAX(col4) > 300;
-
 
 Q> How to use WHERE and HAVING in the same query?
 >> Use WHERE before aggregation(GROUP BY) and HAVING after aggregation.
@@ -106,12 +94,10 @@ HAVING SUM(score) > 800
 
 SELECT DISTINCT col1, col2 FROM Table -- will show unique col1+col2 pairs.
 
-
 TOP / LIMIT: Returns based on row number
 
 SELECT TOP 3 * FROM Table;
 SELECT * FROM Table LIMIT 3;
-
 
 Query Order:
     SELECT DISTINCT col1, SUM(col2)
@@ -122,15 +108,14 @@ Query Order:
     ORDER BY col1
     LIMIT 2;
 
-
 DDL -----------------------------------------------------------------------------------------
 
 CREATE TABLE Employee(
-Emp_id int PRIMARY KEY,                        ------------------- V V IMP ------------------------
+Emp_id int PRIMARY KEY,                        ------------------- IMP ------------------------
 Emp_name varchar(10) NOT NULL,
 today_date datetime,
 Dept_code int,
-CONSTRAINT FK_DEPT FOREIGN KEY (Dept_code) REFERENCES Dept(Dept_code)    ---- V V IMP -----------
+CONSTRAINT FK_DEPT FOREIGN KEY (Dept_code) REFERENCES Dept(Dept_code)    ----  IMP -----------
 );
 
 CREATE TABLE Dept(
@@ -139,34 +124,27 @@ Dept_name VARCHAR(10) NOT NULL,
 )
 
 ALTER TABLE Employee
-ADD Emp_email VARCHAR(50) NOT NULL;         ------------------- IMP ------------------------
+ADD Emp_email VARCHAR(50) NOT NULL;         
 
 ALTER TABLE Employee
-DROP COLUMN Emp_email;                        ------------------- IMP ------------------------
+DROP COLUMN Emp_email;                        
 
 ALTER TABLE Employee 
-ALTER COLUMN Emp_name VARCHAR(100);            ------------------- IMP ------------------------
+ALTER COLUMN Emp_name VARCHAR(100);            
 
 DROP TABLE Employee;
-
-
-
-
 
 DML -----------------------------------------------------------------------------------------
 
 INSERT INTO Employee (Emp_id, Emp_name)
 VALUES (1, 'Suraj'),(2, 'Suraja');
 
-INSERT INTO Employee                         ------------------- IMP ------------------------
+INSERT INTO Employee                                ------------------- IMP ------------------------
 SELECT customer_id, first_name from Customers;
 
 UPDATE Employee set Emp_name = 'Suraj' Where Emp_id = 1;
 
 DELETE FROM Employee where Emp_id = 2;
-
-
-
 
 Filtering data -----------------------------------------------------------------------------------------
 
@@ -186,18 +164,13 @@ WHERE col1 BETWEEN 1 and 100;
 SELECT * FROM Table
 WHERE col1 LIKE 'Su__%'; -- Suraj
 
-
-
-
 Combining data -----------------------------------------------------------------------------------------
 
 We can combine data in 2 ways:-
     Joins: Self, Left, Right, Full  (Joins will add columns from both tables) -- Combine by Key column
     Set: UNION, UNION ALL, EXCEPT, INTERSECT (Set will add rows from both tables) -- Combines only if same number of columns.
 
-
-
-JOINS----------------------------------------
+JOINS---------------------------------------------------------------------------------------------------
 
 Select e.Emp_id, e.Emp_name, e.Emp_bday, e.Dept_code, d.Dept_name
 FROM Employee e
@@ -210,35 +183,30 @@ LEFT ANTI = All Left - Matching from RIGHT
 
 In ANTI JOINS we filter the data after JOINS:
 For eg in LEFT ANTI JOINS:
-    SELECT * FROM Employee e
-    LEFT JOIN Dept d ON e.Dept_code = d.Dept_code
-    WHERE d.Dept_code IS NULL;
+    SELECT * FROM Employee e
+    LEFT JOIN Dept d ON e.Dept_code = d.Dept_code
+    WHERE d.Dept_code IS NULL;
 
-    FULL ANTI JOINS:
-    SELECT * FROM Employee e
-    FULL JOIN Dept d ON e.Dept_code = d.Dept_code
-    WHERE e.Dept_code IS NULL OR d.Dept_code IS NULL;
-
+FULL ANTI JOINS:
+    SELECT * FROM Employee e
+    FULL JOIN Dept d ON e.Dept_code = d.Dept_code
+    WHERE e.Dept_code IS NULL OR d.Dept_code IS NULL;
 
 CROSS / CARTESIAN JOIN:
-    SELECT * FROM Employee
-    CROSS JOIN Dept
+    SELECT * FROM Employee
+    CROSS JOIN Dept
 
-
-
-SET----------------------------------------
+SET---------------------------------------------------------------------------------------------------
 
 UNION Rule:
-    1. The number of columns and their order must be same in all tables.
-    2. Almost all clauses can be used, WHEERE, JOIN, GROUP BY, HAVING
-    3. ORDER BY can only be used on the last table of UNION.
-    4. The first table is responsible for alias naming of columns.
+1. The number of columns and their order must be same in all tables.
+2. Almost all clauses can be used, WHEERE, JOIN, GROUP BY, HAVING
+3. ORDER BY can only be used on the last table of UNION.
+4. The first table is responsible for alias naming of columns.
 
 SELECT * FROM Emp1
 UNION
-SELECT * FROM Emp2
-
-
+SELECT * FROM E
 UNION will return all DISTINCT rows from both queries, no duplicates. Each row appears only once.
 
 UNION ALL will return all rows from both queries including duplicates.
@@ -247,376 +215,256 @@ EXCEPT returns all DISTINCT rows from first query which are not found in the sec
 
 INTERSECT will return only DISTINCT matching records like inner join with DISTINCT.
 
-
-
-
 String Functions --------------------------------------------------------------------------------------
 
-1. Single Row Function (One-To-One)
-    a. String
-    b. Numeric
-    c. Date & Time
-    d. NULL
+1. Single Row Function (One-To-One) [String, Numberic, Datetime, NULL]
+    a. String Functions:
+        Manipulation (CONCAT, UPPER, LOWER, TRIM, REPLACE)
+            CONCAT(col1, col2)
+            LOWER(col1), UPPER(col1)
+            TRIM(col1)
+            REPLACE(col1, 'isThere', 'wantToRemove')
+        Calculation (LEN)
+            LEN(col1)
+        String Extracation (LEFT, RIGHT, SUBSTRING)
+            LEFT(col1, 2) -- index starts from 1
+            RIGHT(col1, 2)
+            SUBSTRING(col1, starting index, upto index)
+    b. Numeric Functions:
+        ROUND(col1, upto decimal point)
+        For eg: ROUND(3.516, 0) -> 4.000
+        ROUND(3.516, 1) -> 3.500
+        ROUND(3.516, 2) -> 3.520
+        ABS(col1)
+    c. Date & Time Functions (Total 13 functions):
+        Date + Time = Timestamp (PLSQL, Postgre, MySQL) = Datetime2 (SQL Server)
+        Heirarchy: YYY-MM-DD HH:MM:SS
+        Types: Date alone, Time alone, Date+Time
+        Part Extraction functions:
+            DAY(col1) -> returns date only
+            MONTH(col1)
+            YEAR(col1)
+            DATEPART(week, col1)
+            DATENAME(month, col1) ---- April
+            DATETRUNC(till which part you want to keep, col1)
+                for eg: 
+                DATETRUNC(DAY, col1) will keep data till day and the time will reset YYY-MM-DD HH:MM:SS here till DD the data will be there and complete time will reset to 00:00:00.
+                DATETRUNC(HOUR, col1) will keep data till hour and all after that will reset.
+                NOTE: if mentioned Month then minimum Day reset will be 01. if mentioned Year then minimum Month and Day reset will be 01.
+            EOMONTH(col1) -- It will change it to last day of the month.
+                For eg: EOMONTH(col1) will return the row by changing the day to last day of month.
+        Datatypes for all these functions: 
+            DAY, MONTH, YEAR, DATEPART = INT
+            DATENAME = STRING
+            DATETRUNC = DATETIME
+            EOMONTH = DATE
 
-2. Multi Row Function (Many-To-One)
-    a. Aggregate
-    b. Window
+        FORMAT(col1, 'dd/MM/yyyy') OR FORMAT(col1, 'dd') OR FORMAT(col1, 'ddd') OR FORMAT(col1, 'MM')..etc
+        CONVERT(datatype, value, style/format) -- Here style is not important.
+            CONVERT(INT, '123') for String to INT
+            CONVERT(DATE, '01-01-2001') for String to DATE
+        CAST(Value as Datatype) -- Here no option of styling or formating
 
+        DATEADD(what to add or subtract, how much, col1)
+            DATEADD(year, 2, col1) or DATEADD(year, -2, col1)
+        DATEDIFF(year, Fromdate, ToDate)
+        Validation: ISDATE
 
-1.a. String Functions:
-    Manipulation (CONCAT, UPPER, LOWER, TRIM, REPLACE)
-        CONCAT(col1, col2)
-        LOWER(col1), UPPER(col1)
-        TRIM(col1)
-        REPLACE(col1, 'isThere', 'wantToRemove')
-
-    Calculation (LEN)
-        LEN(col1)
-
-    String Extracation (LEFT, RIGHT, SUBSTRING)
-        LEFT(col1, 2) -- index starts from 1
-        RIGHT(col1, 2)
-        SUBSTRING(col1, starting index, upto index)
-
-1.b. Numeric Functions:
-        ROUND(col1, upto decimal point)            ------------------- V V IMP ------------------------
-            For eg: ROUND(3.516, 0) -> 4.000
-                    ROUND(3.516, 1) -> 3.500
-                    ROUND(3.516, 2) -> 3.520
-        ABS(col1)
-
-
-1.c. Date & Time Functions (Total 13 functions):        ------------------- V V IMP ---------------------
-        Date + Time = Timestamp (PLSQL, Postgre, MySQL)
-                    = Datetime2 (SQL Server)
-        Heirarchy:
-            YYY-MM-DD HH:MM:SS
-        Types:
-            Date alone, Time alone, Date+Time
-
-        Part Extraction functions:                    ----------------------------- V V IMP ------------------------
-
-            DAY(col1) -> returns date only
-            MONTH(col1)
-            YEAR(col1)
-            DATEPART(week, col1)        
-            DATENAME(month, col1) ---- April
-            DATETRUNC(till which part you want to keep, col1)
-                for eg: DATETRUNC(DAY, col1) will keep data till day and the time will reset
-                    YYY-MM-DD HH:MM:SS here till DD the data will be there and complete time will reset to 00:00:00
-                    DATETRUNC(HOUR, col1) will keep data till hour and all after that will reset.
-
-                    NOTE: if mentioned Month then minimum Day reset will be 01.
-                        if mentioned Year then minimum Month and Day reset will be 01.
-
-            EOMONTH(col1) -- It will change it to last day of the month.
-                For eg: EOMONTH(col1) will return the row by changing the day to last day of month.
-
-            Datatypes for all these functions: DAY, MONTH, YEAR, DATEPART = INT
-                                                                DATENAME = STRING
-                                                                DATETRUNC = DATETIME
-                                                                EOMONTH = DATE
-
-
-        Format & Casting:
-            FORMAT(col1, 'dd/MM/yyyy') OR FORMAT(col1, 'dd') OR FORMAT(col1, 'ddd') OR FORMAT(col1, 'MM')..etc
-            
-            CONVERT(datatype, value, style/format)    ----------------------------- IMP ------------------------
-
-                CONVERT(datatype, value, style/format) -- Here style is not always important.
-                For eg: CONVERT(INT, '123') for String to INT
-                        CONVERT(DATE, '01-01-2001') for String to DATE
-
-            CAST(Value as Datatype) -- Here no option of styling or formating
-
-
-            FORMAT                                                     CONVERT                                      CAST
-
-            Any type to only String.                        Any type to any type.                        Any type to any type.
-
-            Formats available for                         Formats only for Date&Time.                        No Formating.
-             Date&Time and numbers.
-
-        
-        Calculation:
-            DATEADD(what to add or subtract, how much, col1)
-                For eg: DATEADD(year, 2, col1) or DATEADD(year, -2, col1)
-            DATEDIFF(year, Fromdate, ToDate)
-        Validation:
-            ISDATE
-
-
-1.d. Null Functions:
-
+    d. NULL Functions:
         For replacing values:
-            NULL to 40 -> ISNULL and COALESCE
-            40 to NULL -> NULLIF
+            NULL to 40 -> ISNULL and COALESCE:
+                ISNULL checks if null then replace, if not keep it as it is.
+                ISNULL(value, replacement) for eg ISNULL(Address, 'unknown') or ISNULL(Address, ShippingAddress)
+
+                COALESCE returns the first NON NULL value from the list
+                COALESCE(value1,value2,value3,..)
+                for eg: COALESCE(score,0) will check in score if any null is there then make it 0.
+
+                NOTE: 
+                Handling NULL Values:
+                    During Aggregations: 
+                        Always handle NULL values i.e. to replace it with 0 bcz SUM() or AVG() ignores NULL value but COUNT(*) counts it.
+                    Before doing Maths: 
+                        5+5 = 10 and 'A' + 'B' = AB but NULL + 5 = NULL and NULL + 'B' = NULL. Therefore, COALESCE(LastName, '') this will replace any null in lastname with ''
+                    Before Joins:
+                        During joins, on the joining key for eg, a.col1 = b.col1 if any NULL is found in any joining key then that row is skipped, therefore 
+                        SELECT * FROM TABLE1 a
+                        JOIN table2 b
+                        ON ISNULL(a.col1, '') = ISNULL(b.col1, '') -- now if any null is found in joining key then also it will join.
+
+            40 to NULL -> NULLIF:
+                It compares two expressions and returns:
+                    . NULL, if both value are equal.
+                    . First value, if they are not equal.
 
         For Checking NULLS:
-            IS NULL and IS NOT NULL
+            IS NULL and IS NOT NULL:
+                IS NULL will return True if value is NULL
+                IS NOT NULL will return True if value is not NULL
+                    For eg Price IS NULL as checkPrice
 
+        CASE WHEN statement
+            CASE
+                WHEN condition1 THEN result1
+                WHEN condition2 THEN result2
+            ELSE result3 END AS col1
 
-        1. COALESCE vs ISNULL:
-            ISNULL checks if null then replace, if not keep it as it is.
-            ISNULL(value, replacement) for eg ISNULL(Address, 'unknown') or ISNULL(Address, ShippingAddress)
+            Rule: CASE has only 1 rule, datatype after THEN and ELSE must be same.
+            Use Case: 1. Data transformation
+                        2. NULL handling
+                        3. Data mapping
+                        4. Conditional aggregation
 
-            COALESCE returns the first NON NULL value from the list
-            COALESCE(value1,value2,value3,..)
-            for eg, COALESCE(score,0) will check in score if any null is there then make it 0.
-
-            NOTE: 
-            Handling NULL Values:
-                During Aggregations: 
-                    Always handle NULL values i.e. to replace it with 0 bcz SUM() or AVG() ignores NULL value but COUNT(*) counts it.
-                Before doing Maths: 
-                    5+5 = 10 and 'A' + 'B' = AB but NULL + 5 = NULL and NULL + 'B' = NULL. Therefore, COALESCE(LastName, '') this will replace any null in lastname with ''
-                Before Joins:
-                    During joins, on the joining key for eg, a.col1 = b.col1 if any NULL is found in any joining key then that row is skipped, therefore 
-                    SELECT * FROM TABLE1 a
-                    JOIN table2 b
-                    ON ISNULL(a.col1, '') = ISNULL(b.col1, '') -- now if any null is found in joining key then also it will join.
-
-        2. NULLIF:
-            It compares two expressions and returns:
-                . NULL, if both value are equal.
-                . First value, if they are not equal.
-
-
-
-        3. IS NULL vs IS NOT NULL:
-            IS NULL will return True if value is NULL
-            IS NOT NULL will return True if value is not NULL
-                For eg Price IS NULL as checkPrice
-
-
-
-CASE WHEN statement
-        
-    CASE
-        WHEN condition1 THEN result1
-        WHEN condition2 THEN result2
-    ELSE result3 END AS col1
-
-    Rule: CASE has only 1 rule, datatype after THEN and ELSE must be same.
-    Use Case: 1. Data transformation
-                2. NULL handling
-                3. Data mapping
-                4. Conditional aggregation
-
-
-2.a. Aggregate Functions / GROUP BY
-        Many to one:
+2. Multi Row Function (Many-To-One) [Aggregate, Window]
+    a. Aggregate:
         COUNT(*), MIN(), MAX(), SUM(), AVG()
         SELECT cust_id, MIN(sales), MAX(sales), SUM(sales), AVG(sales) from Orders GROUP BY cust_id;
+    b. Window: 
+        It is used to perform calculations(eg. aggregation) on a specific subset of data, without loosing the level of details of the rows.
+        It is different from GROUP BY as GROUP BY returns a single row for each group and it changes the granularity. Eg below:
+        Table order:
+           ID   |  Product      |  Sale
+           1    |  Caps         |  10
+           2    |  Caps         |  30
+           3    |  Shoes        |  5
+           4    |  Shoes        |  25
+
+            SELECT product, SUM(sales) from Orders GROUP BY product;
+            -- This will return separate rows based on product with their respective sum(sales).
+            -- Eg Product | Sales
+                   Caps   |  40
+                   Shoes  |  30
+
+            Whereas, Window function returns a result for each row. It does not changes the granularity.
+            -- Eg Product | Sales
+                   Caps   |  40
+                   Caps   |  40
+                   Shoes  |  30
+                   Shoes  |  30
+
+        Also, not everytime you can GROUP BY all the columns which are needed for output, it will destroy the aggregation, therefore Window functions are needed.
+            For eg:
+                SELECT Order_ID, Order_Date, Product_ID, 
+                    SUM(Sales) TotalSalesByProduct
+                FROM Orders
+                GROUP BY Product_ID --Error: cannot GROUP BY all columns Order_ID, Order_Date, Product_ID
+
+                SELECT Order_ID, Order_Date, Product_ID,
+                    SUM(Sales) OVER(PARTITION BY Product_ID) TotalSalesByProduct
+                FROM Orders.        -- Correct - Window function will execute independently here.
+
+        WINDOW functions: Windowfx() OVER( PARTITION BY / ORDER BY / FRAME )
+            1. Aggregate functions: PARTITION BY and ORDER BY both are optional
+                COUNT(expr), SUM(expr), AVG(expr), MIN(expr), MAX(expr)
+            2. RANK functions: ORDER BY required and FRAME clause are not allowed in Ranking funtions.
+                ROW_NUMBER(), RANK(), DENSE_RANK(), CUME_DIST(), PERCENT_RANK(), NTILE(n)    
+                    Ranking are of 2 types:
+                        1. Integer based / Discrete: Used for Top/ Bottom N analysis. 
+                            For eg. Find Top 3
+                                ROW_NUMBER(), RANK(), DENSE_RANK(), NTILE(n)
+                        2. Percentage based / Continuous i.e. from 0 to 1. Used for distribution analysis. 
+                            For eg. find top 20%
+                                CUME_DIST(), PERCENT_RANK()
+                Syntax:
+                    RankFx() OVER(PARTITION BY Product ORDER BY sales)
+                        -- Only NTILE(n) has expression, else all are empty and do not have expression.
+                        -- PARTITION BY is optional
+                        -- ORDER BY is must.
+
+                1. ROW_NUMBER(): Assigns a Unique number to each row, does not handle ties( if one or more value are same).
+                2. RANK(): Assigns a rank to each row in a Window, with gaps. It handles the ties. There will be gaps.
+                3. DENSE_RANK(): Assigns a rank to each row in a Window, without gaps. It handles the ties without any gaps.
+                4. CUME_DIST(): Calculates the Cumulative Distribution of a value within a set of values.
+                    CUME_DIST() = Position Number/Number of Rows --Position number shifts one by one row wise.
+                5. PERCENT_RANK(): Returns the Percentile ranking number of the row.
+                    PERCENT_RANK() = (Position Number - 1) / (Number of Rows - 1)
+                6. NTILE(n): Divides the rows into a specified number of approx equal groups.
+                    NTILE(n) = Total Number of Rows / Number of Groups I want to create(n)
+                        For eg. NTILE(2) OVER(ORDER BY Sales DESC)                         
+                        -- This will divide all rows into 2 halfs(groups).The first half will have 1 as the rank, other half will have 2.
+
+            3. VALUE functions/ Analytics functions: ORDER BY required
+                Used to get value from other rows.
+                LEAD(expr, offset, default): Returns a value from the next row.
+                    LEAD(sales, 2, 0) OVER(ORDER BY OrderDate)
+                    offset and default are optional but ORDER BY is required.
+                    offset means how many to jump, default means if no value found what to return.
+
+                LAG(expr, offset, default): Returns a value from the previous row.
+                    LAG(sales, 2, 0) OVER(ORDER BY OrderDate)
+                    Here also, offset and default are optional but ORDER BY is required.
+
+                FIRST_VALUE(expr): Always retruns the first row value
+                    FIRST_VALUE(sales) OVER(ORDER BY Month)
+                        -- This is return only the first row value of Month for all the rows.
+
+                LAST_VALUE(expr): Not always returns the last row value, bcz it will try to return the last row value accoring to frame.
+                    Since, by default frame of LAST_VALUE() is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW it returns the last row of the frame/current row value.
+                    LAST_VALUE(sales) OVER(ORDER BY Month)
+                        -- Since frame is not declared, it will return current row value of Month for the particular rows.
+                        -- For returning the last row value for all rows we need to declare frame as
+                        -- ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING
+                        -- now it will always look for the last row in the frame, which will be last row of the table.
+
+        FRAME:
+            It is like sliding window, It defines a subset of rows in a particular window which rolls over. 
+            For eg, in PARTITION BY we can divide a window based on some columns but it gets fixed, 
+            here, we can create a sliding window which rolls over on a certain number of rows like frame is 2 in fibonacci series.
+
+            NOTE: It cannot be used without ORDER BY.
+
+            FRAME Syntax:
+            ROWS / RANGE BETWEEN                                -- ROWS or RANGE are Frame types.
+            CURRENT ROW / N PRECEDING / UNBOUNDED PRECEDING 
+            -- These are Frame boundaries for lower value. UNBOUNDED PRECEDING = first
+            AND
+            CURRENT ROW / N FOLLOWING / UNBOUNDED FOLLOWING        
+            -- These are Frame boundaries for higher value. UNBOUNDED FOLLOWING = last
 
+            Eg:
+            AVG(Sales) OVER(PARTITION BY Category ORDER BY OrderDate
+                ROWS BETWEEN CURRENT ROW 
+                AND 
+                2 FOLLOWING)
 
+        Window Rules:
+            1. Window functions are executed after WHERE clause.
+            2. Window function and GROUP BY can be used in the same query only if same columns are used in both.
+            3. It can only be used in SELECT and ORDER BY clauses.
+            4. Nested Window function is not allowed.
 
-2.b. Window Functions ----------------------------------------- VV VV IMP ------------------------------------------------
-    
-    It is used to perform calculations(eg. aggregation) on a specific subset of data, without loosing the level of details of the rows.
+            Since Window functions cannot be used in WHERE clause, we use Sub queries
+            Q. Find the sales which are higher than avg sales.
 
-    It is different from GROUP BY as GROUP BY returns a single row for each group and it canges the granuality. Eg below:
-    Table order:
-       ID   |  Product     |  Sale
-       1    |  Caps     |  10
-       2    |  Caps     |  30
-       3    |  Shoes     |  5
-       4    |  Shoes     |  25
+                SELECT sales
+                FROM(
+                    SELECT 
+                    AVG(Sales) OVER() AvgSales
+                    FROM Orders) t
+                WHERE sales > AvgSales
 
-        SELECT product, SUM(sales) from Orders GROUP BY product;
-        -- This will return separate rows based on product with their respective sum(sales).
-        -- Eg Product | Sales
-               Caps   |  40
-               Shoes  |  30
 
-        Whereas, Window function returns a result for each row. It does not changes the granuality.
-        -- Eg Product | Sales
-               Caps   |  40
-               Caps   |  40
-               Shoes  |  30
-               Shoes  |  30
+            Q. Query for (Overall Total) vs (Total per group) vs (Running Total) vs (Rolling Total)
 
-    Also, not everytime you can GROUP BY all the columns which are needed for output, it will destroy the aggregation, therefore Window functions are needed.
-        For eg:
-            SELECT Order_ID, Order_Date, Product_ID,
-                SUM(Sales) TotalSalesByProduct
-            FROM Orders
-            GROUP BY Product_ID     ----------- Error - cannot GROUP BY all columns Order_ID, Order_Date, Product_ID
+                Overall Total:         SUM(sales) OVER()
 
+                Total per group:    SUM(sales) OVER(PARTITION BY Product)
 
-            SELECT Order_ID, Order_Date, Product_ID,
-                SUM(Sales) OVER(PARTITION BY Product_ID) TotalSalesByProduct
-            FROM Orders.            ----------- Correct - Window function will execute independently here
+                Running Total:        SUM(sales) OVER(Order BY Month)                        -- Progress over time
 
-    Use GROUP BY to only show Aggregations.
-    Use Window Functions to show Aggregations + other details.
+                Rolling Total:        SUM(sales) OVER(Order BY Month ROWS 2 PRECEDING)    -- Like Fibonnaci
 
-    GROUP BY functions:
-        1. Aggregate functions:
-            COUNT(expr), SUM(expr), AVG(expr), MIN(expr), MAX(expr)
-
-    WINDOW functions:
-        1. Aggregate functions:
-            COUNT(expr), SUM(expr), AVG(expr), MIN(expr), MAX(expr)
-        2. RANK functions:
-            ROW_NUMBER(), RANK(), DENSE_RANK(), CUME_DIST(), PERCENT_RANK(), NTILE(n)
-        3. VALUE functions/ Analytics functions:
-            LEAD(expr, offset, default), LAG(expr, offset, default), FIRST_VALUE(expr)
-
-
-WINDOW Syntax:
-    
-    Windowfx() OVER( PARTITION BY / ORDER BY / FRAME )
-
-    PARTITION BY = GROUP BY and it is optional to use in all of the Window function
-
-    ORDER BY is required only in RANK and VALUE functions, but in Aggregate it is optional.
-
-    FRAME:
-
-        It is like sliding window, It defines a subset of rows in a particular window which rolls over. 
-        For eg, in PARTITION BY we can divide a window based on some columns but it gets fixed, 
-        here, we can create a sliding window which rolls over on a certain number of rows like frame is 2 in fibonacci series.
-
-        NOTE: It cannot be used without ORDER BY.
-
-        FRAME Syntax:
-        ROWS / RANGE BETWEEN                                -- ROWS or RANGE are Frame types.
-        CURRENT ROW / N PRECEDING / UNBOUNDED PRECEDING        -- These are Frame boundaries for lower value. UNBOUNDED PRECEDING = first
-        AND
-        CURRENT ROW / N FOLLOWING / UNBOUNDED FOLLOWING        -- These are Frame boundaries for higher value. UNBOUNDED FOLLOWING = last
-
-        Eg:
-        AVG(Sales) OVER(PARTITION BY Category ORDER BY OrderDate
-            ROWS BETWEEN CURRENT ROW 
-            AND 
-            2 FOLLOWING)
-
-Window Rules:
-    
-    1. Window functions are executed after WHERE clause.
-    2. Window function and GROUP BY can be used in the same query only if same columns are used in both.
-    3. It can only be used in SELECT and ORDER BY clauses.
-    4. Nested Window function is not allowed.
-
-    Since Window functions cannot be used in WHERE clause, we use Sub queries
-    Q. Find the sales which are higher than avg sales.
-
-        SELECT sales
-        FROM(
-            SELECT 
-            AVG(Sales) OVER() AvgSales
-            FROM Orders) t
-        WHERE sales > AvgSales
-
-
-    Q. Query for (Overall Total) vs (Total per group) vs (Running Total) vs (Rolling Total)
-
-        Overall Total:         SUM(sales) OVER()
-
-        Total per group:    SUM(sales) OVER(PARTITION BY Product)
-
-        Running Total:        SUM(sales) OVER(Order BY Month)                        -- Progress over time
-
-        Rolling Total:        SUM(sales) OVER(Order BY Month ROWS 2 PRECEDING)    -- Like Fibonnaci
-
-
-
-Window Ranking Functions: ----------------------------------------- VV VV IMP -----------------------------------------
-
-    Only FRAME clause are not allowed in Ranking funtions.
-    
-    Ranking are of 2 types:
-
-        1. Integer based / Discrete: Used for Top/ Bottom N analysis, For eg. Find Top 3
-
-                ROW_NUMBER(), RANK(), DENSE_RANK(), NTILE(n)
-
-        2. Percentage based / Continuous i.e. from 0 to 1. Used for distribution analysis. For eg. find top 20%
-
-                CUME_DIST(), PERCENT_RANK()
-
-    Syntax:
-
-        RankFx() OVER(PARTITION BY Product ORDER BY sales)
-
-            -- Only NTILE(n) has expression, else all are empty and do not have expression.
-            -- PARTITION BY is optional
-            -- ORDER BY is must.
-
-
-    1. ROW_NUMBER(): Assigns a Unique number to each row, does not handle ties( if one or more value are same).
-    2. RANK(): Assigns a rank to each row in a Window, with gaps. It handles the ties. There will be gaps.
-    3. DENSE_RANK(): Assigns a rank to each row in a Window, without gaps. It handles the ties without any gaps.
-    4. CUME_DIST(): Calculates the Cumulative Distribution of a value within a set of values.
-    5. PERCENT_RANK(): Returns the Percentile ranking number of the row.
-    6. NTILE(n): Divides the rows into a specified number of approx equal groups.
-
-
-    CUME_DIST() = Position Number / Number of Rows                         -- Position number shifts one by one row wise.
-    PERCENT_RANK() = (Position Number - 1) / (Number of Rows - 1)
-
-    NTILE(n) = Total Number of Rows / Number of Groups I want to create(n)
-        For eg. NTILE(2) OVER(ORDER BY Sales DESC)                         
-        -- This will divide all rows into 2 halfs(groups).The first half will have 1 as the rank, other half will have 2.
-
-
-
-Window Value Functions: ----------------------------------------- VV VV IMP -----------------------------------------
-
-        Used to get value from other rows.
-
-                                        Expression         |        PARTITION    |    ORDER       |        FRAME
-        LEAD(expr, offset, default)                     |                    |              |      Not allowed
-        LAG(expr, offset, default)            All            |        Optional    |    Req.      |      Not allowed
-        FIRST_VALUE(expr)                 datatype        |                    |              |      Optional
-        LAST_VALUE(expr)                                |                    |              |      Should be used
-
-
-    LEAD(expr, offset, default): Returns a value from the next row.
-        LEAD(sales, 2, 0) OVER(ORDER BY OrderDate)
-
-        offset and default are optional but ORDER BY is required.
-        offset means how many to jump, default means if no value found what to return.
-
-
-    LAG(expr, offset, default): Returns a value from the previous row.
-        LAG(sales, 2, 0) OVER(ORDER BY OrderDate)
-
-        Here also, offset and default are optional but ORDER BY is required.
-
-
-    FIRST_VALUE(expr): Always retruns the first row value
-        FIRST_VALUE(sales) OVER(ORDER BY Month)
-            -- This is return only the first row value of Month for all the rows.
-
-
-    LAST_VALUE(expr): Not always returns the last row value, bcz it will try to return the last row value accoring to frame.
-        Since, by default frame of LAST_VALUE() is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW it returns the last row of the frame/current row value.
-
-        LAST_VALUE(sales) OVER(ORDER BY Month)
-            -- Since frame is not declared, it will return current row value of Month for the particular rows.
-            -- For returning the last row value for all rows we need to declare frame as
-            -- ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING
-            -- now it will always look for the last row in the frame, which will be last row of the table.
-
-
-
-
-Subquery
-
-    ANY and ALL operator -                                                     ----------------------------------------- IMP 
+Subquery:-------------------------------------------------------------------------------------------------
+    ANY and ALL operator -
         These are boolean operators used in WHERE clause with a subquery.
         It checks if ANY value satisfies or ALL values satisfies the result and it returns those values.
-
-For Eg.
-        Select * from Teachers
-        WHERE Age > ANY (SELECT Age from Students)
-            -- This will return those Teacher details whose Age is > ANY Student.
-
-        Select * from Teachers
-        WHERE Age > ALL (SELECT Age from Students)
-            -- This will return only that Teacher detail whose Age is > ALL the Students.
+    For Eg.
+            Select * from Teachers
+            WHERE Age > ANY (SELECT Age from Students)
+                -- This will return those Teacher details whose Age is > ANY Student.
+            Select * from Teachers
+            WHERE Age > ALL (SELECT Age from Students)
+                -- This will return only that Teacher detail whose Age is > ALL the Students.
 
     Correlated Subquery- if subqeury is from different table
         Show all Cutomer details and find Total orders of each customer.
@@ -629,14 +477,10 @@ For Eg.
             WHERE EXISTS
                 (SELECT * FROM Customers c WHERE Country = 'Germany' and o.CustID = c.CustID)
 
-
-
-
-
-CTE
+CTE:----------------------------------------------------------------------------------------------------
 
     A CTE is a temporary result set created from a SELECT statement that can be used in a subsequent SELECT statement.
-    We can define CTE by adding WITH clause directly before SELECT, INSERT, UPDATE, DELETE or MEERGE statement.
+    We can define CTE by adding WITH clause directly before SELECT, INSERT, UPDATE, DELETE or MERGE statement.
     One or more CTE can be added after a WITH clause.
 
     For Eg:
@@ -649,36 +493,27 @@ CTE
         )
         SELECT a, c from my_cte_1
 
-
-
-
-View
+View:----------------------------------------------------------------------------------------------------
 
     A View is a virtual table that shows data without storing it physically.
 
     CREATE VIEW View_Name AS (SELECT * FROM Table1 WHERE condition)
 
-
-CTAS
+CTAS:----------------------------------------------------------------------------------------------------
     
     Faster than View as once created can be fetched again and again,
     but Views always extracts updated data, here CTAS will have older data, the data when created.
 
     Syntax:
-
         MS SQL Server:
-
             SELECT col1, col2
                 INTO New_Table
             FROM Old_Table
 
-
         MySQL/ PostGres / PLSQL:
-
             CREATE TABLE New_Table AS ( SELECT * FROM Old_Table )
 
     Refresh data of CTAS:
-
         IF OBJECT_ID('New_Table', 'U') IS NOT NULL
             DROP TABLE New_Table;
         GO
@@ -686,143 +521,114 @@ CTAS
             INTO New_Table
         FROM Old_Table
 
+Temp tables (#) ----------------------------------------------------------------------------------------
+Present inside System databases >> tempdb
+    SELECT cols
+    INTO #Temp_table
+    FROM Permanent_Table
 
+Stored Procedure: --------------------------------------------------------------------------------------
 
-——————————————————————————————————————
-
-
-Temp tables (#) Present inside System databases >> tempdb
-
-    SELECT cols
-        INTO #Temp_table
-    FROM Permanent_Table
-
-
-
-Stored Procedure: ------------------------------------------------
-
-CREATE PROCEDURE Procedure_Name @Parameter datatype = 'USA'   -- By default it will pick USA if no value
+CREATE PROCEDURE Procedure_Name @Parameter datatype = 'USA' -- By default it will pick USA if no value
 AS
-BEGIN
-    DECLARE @Variable INT
-    SELECT 
-        @Variable = COUNT(*)
-    FROM
-    WHERE  = @Parameter
-END
+    BEGIN
+        DECLARE @Variable INT
+        SELECT 
+            @Variable = COUNT(*)
+        FROM
+        WHERE = @Parameter
+    END
 
 EXEC Procedure_Name @Parameter = 'India'
 
+Using IF and ELSE in SP: 
+    CREATE PROCEDURE Procedure_Name @Paratmeter = 'Default'
+    AS
+    IF EXISTS()
+        BEGIN
+        END
+    ELSE
+        BEGIN
+        END
 
+Error Handling in SP: 
+    CREATE PROCEDURE Procedure_Name @Paratmeter = 'Default'
+    AS
+        BEGIN TRY
+        END TRY
 
-Using IF and ELSE in SP: ------------
+        BEGIN CATCH
+        END CATCH
 
-CREATE PROCEDURE Procedure_Name @Paratmeter = 'Default'
-AS
-
-IF EXISTS()
-BEGIN
-END
-
-ELSE
-BEGIN
-END
-
-
-Error Handling in SP: ------------
-
-
-CREATE PROCEDURE Procedure_Name @Paratmeter = 'Default'
-AS
-
-BEGIN TRY
-END TRY
-
-BEGIN CATCH
-END CATCH
-
-
-
-
-Triggers on Table --------------------------------------------------------
+Triggers on Table ---------------------------------------------------------------------------------------
 
 1. DML Triggers: 
-    AFTER
-    INSTEAD OF
+    AFTER
+    INSTEAD OF
 2. DDL Triggers
 3. Loggon Triggers
 
+    CREATE TRIGGER Trigger_Name
+    ON Table_Name
+    AFTER INSERT, UPDATE, DELETE
+    BEGIN
 
-CREATE TRIGGER Trigger_Name
-ON Table_Name
-AFTER INSERT, UPDATE, DELETE
-BEGIN
+    END
 
-END
-
-
-
-Indexes (The Data Structure )--------------------------------------------------------
+Indexes (The Data Structure )----------------------------------------------------------------------------
 
 Types:
-    Structure: Clustered and Non Clustered
-    Storage: Row-Store and Column-Store
-    Functions: Unique and Filtered
+    Structure: Clustered and Non Clustered
+    Storage: Row-Store and Column-Store
+    Functions: Unique and Filtered
 
 Data of Tables are stored in Pages - The smallest unit of storage in a DB.
-1. Index Page
-2. Data Page
+    1. Index Page
+    2. Data Page
 
 By default if we dont provide index, the data is stored in a heap = Table without clustered index.
 
+Structure index: Non Clustered: -- default
+    1. It WILL NOT sort the data pages.
+    2. This time data pages will not be a part of B-Tree, they will be outside of B-Tree.
+    3. On Leaf nodes = Index pages which contains unique index for each data in data page.
+        from root nodes to intermidiate nodes = Clustered Index pages will be there.
 
-Structure index: Clustered: Here Index are clustered (grouped in a page)
-    1. It will sort asc all the data in data pages.
-    2. It will implement B-Tree = Hierarchical structure storing data at leaves.
-    3. On top of all sorted data pages, index pages will be made according to groups.
-    4. In a form of B-Tree, 
-        from root nodes to intermidiate nodes = Clustered Index pages will be there.
-        on Leaf nodes = data pages will be there.
-
-
-Structure index: Non Clustered: 
-    1. It WILL NOT sort the data pages.
-    2. This time data pages will not be a part of B-Tree, they will be outside of B-Tree.
-    3. On Leaf nodes = Index pages which contains unique index for each data in data page.
-        from root nodes to intermidiate nodes = Clustered Index pages will be there.
+Structure index: Clustered:
+    Here Index are clustered (grouped in a page)
+    1. It will sort asc all the data in data pages.
+    2. It will implement B-Tree = Hierarchical structure storing data at leaves.
+    3. On top of all sorted data pages, index pages will be made according to groups.
+    4. In a form of B-Tree, 
+        from root nodes to intermidiate nodes = Clustered Index pages will be there.
+        on Leaf nodes = data pages will be there.
 
 Syntax:
-
-CREATE CLUSTERED/NONCLUSTERED INDEX Index_name on Table_name (col1 asc, col2 desc) 
--- default is NONCLUSTERED
+CREATE CLUSTERED/NONCLUSTERED INDEX Index_name on Table_name (col1 asc, col2 desc)
 
 NOTE - If creating indexes on multiple cols, Please use the same order of cols while creating index, if it is col1, col2 in table then create index in that order only, col2 should not come before col1.
 
 Storage Index: Row-Store:
-    1. Table will be splitted into multiple rows.
-    2. Each group of rows will be stored in multiple data page.
-    3. Data page will store data row by row.
-
-
+    1. Table will be splitted into multiple rows.
+    2. Each group of rows will be stored in multiple data page.
+    3. Data page will store data row by row.
 
 Column-Store index: (Faster than Row Store bcz of compression)
-    1. Table will divide data into row groups.
-    2. Further, data will be splitted into multiple columns.
-    3. Compression will happen on each columns, like encoding a value of a column.
-    4. Now SQL will use LOB(Large OBject Page) which is not the same data page used earlier.
-    5. SQL will then store value of one column together in a data page. A single data page will contain a single column data.
-    6. Data page will store data column by column.
-    7. In Clustered Column-Store index, the original table will be deleted and the final LOB table will be there, while in NonClustered Column-Store index, the original table stays.
+    1. Table will divide data into row groups.
+    2. Further, data will be splitted into multiple columns.
+    3. Compression will happen on each columns, like encoding a value of a column.
+    4. Now SQL will use LOB(Large OBject Page) which is not the same data page used earlier.
+    5. SQL will then store value of one column together in a data page. A single data page will contain a single column data.
+    6. Data page will store data column by column.
+    7. In Clustered Column-Store index, the original table will be deleted and the final LOB table will be there, while in NonClustered Column-Store index, the original table stays.
 
 
 Syntax: 
-    CREATE NONCLUSTERED COLUMNSTORE INDEX Index_name
-    on Table1(cols..)     -- default is ROWSTORE if COLUMNSTORE is not specified
+CREATE NONCLUSTERED COLUMNSTORE INDEX Index_name
+on Table1(cols..) -- default is ROWSTORE if COLUMNSTORE is not specified
 
-    CREATE CLUSTERED COLUMNSTORE INDEX Index_name
-    on Table1             -- If Clustered, then not allowed to used cols..
-
-
+CREATE CLUSTERED COLUMNSTORE INDEX Index_name
+on Table1         -- If Clustered, then not allowed to used cols..
 
 Filtered Index: Only aplicable in Rowstore Index
 	Adding WHERE clause.
@@ -830,70 +636,57 @@ Filtered Index: Only aplicable in Rowstore Index
 	CREATE NONCLUSTERED INDEX Index_name on Table1(col)
 	WHERE col = ‘USA’
 
-
-Partition function--------------------------------------------------------
+Partition function----------------------------------------------------------------------------------------
 
 Divide a big table into smaller partitions but treated as a single table.
 For eg we can partition by year.
 
 Step 1:
-    CREATE PARTITION FUNCTION PartitionByYear(Datatype)
-    AS PartitionType LEFT/RIGHT FOR VALUES ()
+    CREATE PARTITION FUNCTION PartitionByYear(Datatype)
+    AS PartitionType LEFT/RIGHT FOR VALUES ()
 
-        CREATE PARTITION FUNCTION PartitionByYear(DATE)
-        AS RANGE LEFT/RIGHT FOR VALUES ('2023','2024','2025')
+    CREATE PARTITION FUNCTION PartitionByYear(DATE)
+    AS RANGE LEFT/RIGHT FOR VALUES ('2023','2024','2025')
 
-    Query all the Partition Function:
-        SELECT * from sys.partition_functions
+    Query all the Partition Function:
+    SELECT * from sys.partition_functions
 
 Step 2:
-    Create File Groups: Logical container of one or more data files to help organise partitions.
+    Create File Groups: Logical container of one or more data files to help organise partitions.
 
-    ALTER DATABASE DB1 ADD FILEGROUP FG_2023
-    ALTER DATABASE DB1 ADD FILEGROUP FG_2024
-    ALTER DATABASE DB1 ADD FILEGROUP FG_2025
+    ALTER DATABASE DB1 ADD FILEGROUP FG_2023
+    ALTER DATABASE DB1 ADD FILEGROUP FG_2024
+    ALTER DATABASE DB1 ADD FILEGROUP FG_2025
 
-    Query all data files:
-        SELECT * from sys.filegroups 
-        WHERE type = 'FG';
+    Query all data files:
+    SELECT * from sys.filegroups 
+    WHERE type = 'FG';
 
 Step 3:
-    Create Data files: .ndf
+    Create Data files: .ndf
 
-    ALTER DATABASE DB1 ADD FILE
-    (
-        NAME = P_2023, -- Logical Name
-        FILENAME = 'path..\p_2023.ndf'
-    ) TO FILEGROUP FG_2023
+    ALTER DATABASE DB1 ADD FILE
+    (
+    NAME = P_2023, -- Logical Name
+    FILENAME = 'path..\p_2023.ndf'
+    ) TO FILEGROUP FG_2023
 
 Step 4:
-    Create Partition scheme for which partition in partition function belongs to which file group.
+    Create Partition scheme for which partition in partition function belongs to which file group.
 
-    CREATE PARTITION SCHEME SchemePartitionByYear
-    AS Partition PartitionByYear
-    TO (FG_2023, FG_2024, FG_2025)
+    CREATE PARTITION SCHEME SchemePartitionByYear
+    AS Partition PartitionByYear
+    TO (FG_2023, FG_2024, FG_2025)
 
 Step 5:
-    Create Partitioned Table
+    Create Partitioned Table
 
-    CREATE TABLE Table1(
-        order_id INT,
-        order_date DATE
-    ) ON SchemePartitionByYear(order_date)
+    CREATE TABLE Table1(
+    order_id INT,
+    order_date DATE
+    ) ON SchemePartitionByYear(order_date)
 
-Step 6: 
-    Insert data into Partitioned Table
+    Step 6: 
+    Insert data into Partitioned Table
 
-    INSERT INTO Table1 VALUES(1, '2023');
-
-
-
-
-
-
-
-
-
-
-
-
+    INSERT INTO Table1 VALUES(1, '2023');
